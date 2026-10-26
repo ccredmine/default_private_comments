@@ -82,7 +82,7 @@ Redmine::Plugin.register :redmine_default_private_comments do
   author 'Leander Kretschmer'
   description 'Aktiviert die Checkbox „Privater Kommentar“ standardmäßig, wenn der Nutzer berechtigt ist.'
   version '0.3.0'
-  url 'https://github.com/leanderkretschmer/redmine_default_private_comments'
+  url 'https://github.com/ccredmine/default_private_comments'
   author_url 'https://github.com/leanderkretschmer'
   requires_redmine version_or_higher: '6.0.0'
 
