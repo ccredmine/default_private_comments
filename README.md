@@ -1,0 +1,102 @@
+# Redmine Default Private Comments
+
+Das Plugin hakt im Notizfeld eines Tickets die Option „Privater Kommentar“ vorab an, wenn der Benutzer Notizen als privat markieren darf. Neue Notizen werden dadurch privat, solange der Haken nicht entfernt wird; das gilt auch für REST-API, E-Mail-Import, Sammelbearbeitung und automatisch geschlossene Duplikate.
+
+Plugin-ID: `redmine_default_private_comments` · Version: siehe `lib/redmine_default_private_comments.rb` (`VERSION`) · Änderungen: `update-change.md`
+
+## Voraussetzungen
+
+- Redmine 6.0.0 oder höher (getestet mit 6.1.6).
+- Keine Abhängigkeit zu anderen Plugins.
+
+## Installation
+
+1. Das Plugin-Verzeichnis muss `redmine_default_private_comments` heißen (Redmine verlangt Verzeichnis = Plugin-ID), auch wenn das Repository `default_private_comments` heißt:
+
+   ```
+   cd /pfad/zu/redmine/plugins
+   git clone https://github.com/ccredmine/default_private_comments.git redmine_default_private_comments
+   ```
+
+   Ergebnis: `plugins/redmine_default_private_comments/`
+2. Migrationen: keine, das Plugin legt keine Tabellen an.
+3. Redmine neu starten (bei Passenger z. B. `touch tmp/restart.txt`).
+4. Nur bei projektbasierter Aktivierung: Projekt → Einstellungen → Module: „Default Private Comments“ aktivieren (siehe Einstellungen und Grenzen).
+
+## Rücknahme
+
+Plugin-Verzeichnis entfernen und Redmine neu starten. Es gibt keine Migrationen und keine eigenen Tabellen. Die gespeicherte Einstellung (Tabelle `settings`, Name `plugin_redmine_default_private_comments`) und die Zuordnungen des Projektmoduls (Tabelle `enabled_modules`) bleiben in der Datenbank stehen.
+
+## Funktionen
+
+- Die Option „Privater Kommentar“ ist im Notizfeld der Ticketseite, im Bearbeiten-Formular und in der Sammelbearbeitung vorangehakt. Wer sie abwählt, schreibt eine öffentliche Notiz; die Abwahl bleibt auch erhalten, wenn das Formular nach einer Fehlermeldung neu angezeigt wird.
+- Die Vorbelegung wirkt auch serverseitig: Notizen über die REST-API, den E-Mail-Import, die Sammelbearbeitung und an automatisch geschlossenen Duplikaten werden privat, wenn der Autor das Recht hat und `private_notes` nicht ausdrücklich mitgesendet wurde (auch „0“ gilt als ausdrücklich).
+- Die Vorbelegung gilt global oder nur in Projekten, in denen das Projektmodul „Default Private Comments“ aktiv ist.
+- Bei projektbasierter Aktivierung erhalten neu angelegte Projekte das Modul automatisch (nicht, wenn beim Anlegen Module ausdrücklich gewählt werden, und nicht beim Kopieren).
+- Die Notiz „Applied in changeset …“ aus Commit-Referenzen bleibt öffentlich.
+- Redmines Beschriftungen anderer Kontrollkästchen bleiben unverändert.
+
+## Berechtigungen
+
+| Berechtigung | Erlaubt | Modul |
+|---|---|---|
+| `use_default_private_comments` | nichts Prüfbares: wird im Plugin nirgends geprüft | `default_private_comments` |
+
+Die Berechtigung hat keine Aktionen. Sie sorgt nur dafür, dass das Projektmodul „Default Private Comments“ in der Rollenmaske und in den Projektmodulen erscheint. Sie schaltet die Vorbelegung weder ein noch aus: Eine Rolle ohne diese Berechtigung bekommt die Vorbelegung trotzdem, wenn sie das Kernrecht hat (Befund Q12, offen).
+
+Maßgeblich für die Vorbelegung ist das Kernrecht „Kommentar als privat markieren“ (`set_notes_private`) im jeweiligen Projekt; Nutzer ohne dieses Recht sehen und erhalten keine Vorbelegung.
+
+## Einstellungen
+
+Administration → Plugins → Redmine Default Private Comments → Konfigurieren.
+
+| Schlüssel | Standard | Bedeutung |
+|---|---|---|
+| `enabled` | `1` (an) | Vorbelegung global an- oder abschalten. Nur der Wert `0` schaltet aus. |
+| `project_based` | `0` (aus) | Wenn `1`: Die Vorbelegung gilt nur in Projekten mit aktivem Projektmodul „Default Private Comments“ und nur, solange `enabled` an ist. Neu angelegte Projekte erhalten das Modul automatisch; Bestandsprojekte nicht. |
+
+## Grenzen
+
+- Plugins von Dritten, die Journale direkt per `Journal.create` ohne Autor anlegen, bekommen keine Vorbelegung (ohne Autor lässt sich das Recht nicht prüfen).
+- Bestandsprojekte bei projektbasierter Aktivierung: Wer `project_based` einschaltet, muss das Projektmodul in vorhandenen Projekten selbst aktivieren; ohne Modul gilt dort keine Vorbelegung.
+- Die Vorbelegung gilt nur für Benutzer mit dem Recht „Kommentar als privat markieren“ im Projekt.
+- Commit-Referenznotizen („Applied in changeset …“) bleiben öffentlich.
+- Bestehende Notizen (Bearbeiten einer vorhandenen Notiz) und Journale ohne Notiztext werden nicht verändert.
+- Die Berechtigung `use_default_private_comments` wird nicht geprüft (siehe Berechtigungen).
+
+## Tests
+
+In der Testumgebung: `scripts/test-variant.sh redmine_default_private_comments <Pfad zum Plugin>`.
+Direkt in einer Redmine-Instanz: `bundle exec rake redmine:plugins:test NAME=redmine_default_private_comments RAILS_ENV=test`.
+Testdaten sind synthetisch; Mails gehen nur an den lokalen Testmailserver (die Tests verwenden ausschließlich `ActionMailer::Base.deliveries`).
+
+## Aufbau
+
+```
+init.rb                                   Laden, Patches anwenden, Registrierung, Projektmodul
+lib/redmine_default_private_comments.rb   Namensraum, VERSION, Aktivierungsregel
+lib/redmine_default_private_comments/
+  settings.rb                             Zugriff auf die Einstellungen (enabled, project_based)
+  patches.rb                              hängt die Patches ein
+  patches/journal_patch.rb                serverseitige Vorbelegung am Journal
+  patches/issue_patch.rb                  Vorbelegung im Formular, Duplikate schließen
+  patches/labelled_form_builder_patch.rb  Haken im Ticketformular
+  patches/issues_helper_patch.rb          Haken in der Sammelbearbeitung
+  patches/changeset_patch.rb              Commit-Referenznotizen bleiben öffentlich
+  patches/project_patch.rb                Modul für neue Projekte
+app/views/settings/                       Einstellungsseite
+config/locales/                           de, en
+test/                                     Unit-, Funktions- und Integrationstests
+```
+
+## Version und Änderungen
+
+Eine Quelle: `RedmineDefaultPrivateComments::VERSION`. `update-change.md` trägt dieselbe Version im Kopf (ein Test prüft das) und beschreibt die Änderungen für Anwender.
+
+## Lizenz
+
+Die Datei `LICENSE` enthält den MIT-Lizenztext mit der Copyright-Zeile „2025 leanderkretschmer“. Herkunft und Lizenz: offen (Q14).
+
+## Repository
+
+https://github.com/ccredmine/default_private_comments
