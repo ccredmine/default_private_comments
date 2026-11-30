@@ -33,9 +33,10 @@ class JavascriptAssetTest < Redmine::IntegrationTest
 
   test 'F23 Q11 Redmine::Hook: das Plugin registriert keinen Listener (auch keinen View-Hook)' do
     # Q05: der frühere Lebenszyklus-Listener RedmineDefaultPrivateCommentsHook entfällt
-    assert_equal [], Redmine::Hook.listeners.select { |l| l.class.name.to_s.start_with?('RedmineDefaultPrivateComments') }
-    view_hooks = %i[view_layouts_base_html_head view_layouts_base_body_bottom view_issues_show_details_bottom
-                    view_issues_form_details_bottom view_issues_edit_notes_bottom]
+    own_listeners = Redmine::Hook.listeners.select { |l| l.class.name.to_s.start_with?('RedmineDefaultPrivateComments') }
+    assert_equal [], own_listeners
+    view_hooks = [:view_layouts_base_html_head, :view_layouts_base_body_bottom, :view_issues_show_details_bottom,
+                  :view_issues_form_details_bottom, :view_issues_edit_notes_bottom]
     view_hooks.each do |hook|
       assert_not_includes Redmine::Hook.hook_listeners(hook).map { |l| l.class.name }, 'RedmineDefaultPrivateCommentsHook'
     end
@@ -43,7 +44,9 @@ class JavascriptAssetTest < Redmine::IntegrationTest
 
   test 'F23 Q11 Ticketseite, Bearbeiten-Formular, Sammelbearbeitung und Layout verweisen nicht auf das Skript' do
     log_user('jsmith', 'jsmith')
-    ['/issues/1', '/issues/1/edit', '/projects/1/issues/new', '/issues/bulk_edit?ids[]=1&ids[]=2', '/projects/1/issues', '/my/page'].each do |path|
+    paths = ['/issues/1', '/issues/1/edit', '/projects/1/issues/new', '/issues/bulk_edit?ids[]=1&ids[]=2',
+             '/projects/1/issues', '/my/page']
+    paths.each do |path|
       get path
       assert_response :success, path
       assert_not_includes response.body, JS_NAME, "#{path} bindet das Skript ein"
@@ -68,7 +71,7 @@ class JavascriptAssetTest < Redmine::IntegrationTest
     log_user('jsmith', 'jsmith')
     get '/issues/1'
     sources = css_select('script[src]').map { |e| e['src'].to_s }
-    assert_not sources.any? { |s| s.include?('plugin_assets/redmine_default_private_comments') }
-    assert_not sources.any? { |s| s.include?(JS_NAME) }
+    assert_not(sources.any? { |s| s.include?('plugin_assets/redmine_default_private_comments') })
+    assert_not(sources.any? { |s| s.include?(JS_NAME) })
   end
 end

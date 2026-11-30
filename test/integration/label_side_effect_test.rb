@@ -242,7 +242,7 @@ class LabelledFormBuilderPatchTest < Redmine::HelperTest
     assert_equal Redmine::Views::LabelledFormBuilder, original.owner
     builder = nil
     fields_for(:version, Version.new, builder: Redmine::Views::LabelledFormBuilder) { |f| builder = f }
-    html = original.bind(builder).call(:default_project_version, label: :field_default_version)
+    html = original.bind_call(builder, :default_project_version, label: :field_default_version)
     assert_select_in html, 'label[for=version_default_project_version]', text: 'Default version'
     assert_equal html, build(:version, Version.new) { |f| f.check_box(:default_project_version, label: :field_default_version) }
   end
