@@ -11,9 +11,7 @@ module RedmineDefaultPrivateComments
       end
 
       def private_notes_or_default
-        unless RedmineDefaultPrivateComments.enabled_for_project?(project)
-          return @current_journal&.private_notes
-        end
+        return @current_journal&.private_notes unless RedmineDefaultPrivateComments.enabled_for_project?(project)
         # Ausdrücklich gesetzter Formularwert gilt, auch false; Vorbelegung nur ohne ausdrückliche Eingabe
         return @current_journal.private_notes if @private_notes_assigned && @current_journal
 

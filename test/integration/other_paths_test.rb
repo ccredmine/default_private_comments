@@ -297,7 +297,7 @@ class OtherPathsApiTest < Redmine::ApiTest::Base
     Journal.where(journalized_id: issue_id, journalized_type: 'Issue').order(:id)
   end
 
-  def put_issue(body, user = ['jsmith', 'jsmith'])
+  def put_issue(body, user = %w[jsmith jsmith])
     put '/issues/1.json', params: { issue: body }.to_json,
                           headers: { 'CONTENT_TYPE' => 'application/json' }.merge(credentials(*user))
   end
@@ -328,10 +328,10 @@ class OtherPathsApiTest < Redmine::ApiTest::Base
 
   test 'F19 Q01 PUT ohne Recht set_notes_private (Developer): öffentlich, auch mit private_notes=true (still ignoriert)' do
     assert_not dpc_developer.allowed_to?(:set_notes_private, dpc_project)
-    put_issue({ notes: 'Ohne Recht' }, ['dlopper', 'foo'])
+    put_issue({ notes: 'Ohne Recht' }, %w[dlopper foo])
     assert_response :no_content
     assert_equal false, journals_of(1).last.private_notes
-    put_issue({ notes: 'Ohne Recht, true', private_notes: true }, ['dlopper', 'foo'])
+    put_issue({ notes: 'Ohne Recht, true', private_notes: true }, %w[dlopper foo])
     journal = journals_of(1).last
     assert_equal 'Ohne Recht, true', journal.notes
     assert_equal false, journal.private_notes

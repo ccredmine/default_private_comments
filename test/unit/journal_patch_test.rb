@@ -29,7 +29,7 @@ class JournalPatchTest < ActiveSupport::TestCase
   test 'Q10 behoben: JournalPatch hat kein private_notes_or_default mehr, dafür die Vorbelegung am Journal' do
     journal = Journal.new(journalized: dpc_issue)
     assert_not journal.respond_to?(:private_notes_or_default)
-    %i[private_notes= private_notes_explicit? default_private_notes? apply_default_private_notes].each do |name|
+    [:'private_notes=', :private_notes_explicit?, :default_private_notes?, :apply_default_private_notes].each do |name|
       assert_equal RedmineDefaultPrivateComments::Patches::JournalPatch, journal.method(name).owner, name
     end
   end

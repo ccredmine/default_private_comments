@@ -18,9 +18,7 @@ module RedmineDefaultPrivateComments
   # Globale/projektbezogene Aktivierungslogik
   def self.enabled_for_project?(project)
     project_enabled = true
-    if project_based?
-      project_enabled = !project.nil? && project.module_enabled?(:default_private_comments)
-    end
+    project_enabled = !project.nil? && project.module_enabled?(:default_private_comments) if project_based?
     globally_enabled? && project_enabled
   end
 
