@@ -298,7 +298,7 @@ class OtherPathsApiTest < Redmine::ApiTest::Base
   end
 
   def put_issue(body, user = %w[jsmith jsmith])
-    put '/issues/1.json', params: { issue: body }.to_json,
+    put '/issues/1.json', params:  { issue: body }.to_json,
                           headers: { 'CONTENT_TYPE' => 'application/json' }.merge(credentials(*user))
   end
 
@@ -383,7 +383,7 @@ class OtherPathsApiTest < Redmine::ApiTest::Base
     assert_difference 'Issue.count', 1 do
       assert_no_difference 'Journal.count' do
         post '/issues.json',
-             params: { issue: { project_id: 1, tracker_id: 1, subject: 'API-Ticket', notes: 'x', private_notes: true } }.to_json,
+             params:  { issue: { project_id: 1, tracker_id: 1, subject: 'API-Ticket', notes: 'x', private_notes: true } }.to_json,
              headers: { 'CONTENT_TYPE' => 'application/json' }.merge(credentials('jsmith', 'jsmith'))
       end
     end
@@ -404,7 +404,7 @@ class OtherPathsApiTest < Redmine::ApiTest::Base
   end
 
   test 'F19 Q01 XML: PUT /issues/1.xml mit notes: privat (wie JSON)' do
-    put '/issues/1.xml', params: '<issue><notes>XML-Notiz</notes></issue>',
+    put '/issues/1.xml', params:  '<issue><notes>XML-Notiz</notes></issue>',
                          headers: { 'CONTENT_TYPE' => 'application/xml' }.merge(credentials('jsmith', 'jsmith'))
     assert_response :no_content
     assert_equal true, journals_of(1).last.private_notes

@@ -17,11 +17,11 @@ class ChangesetPatchTest < ActiveSupport::TestCase
   def commit_fixing_issue_1(committer)
     Setting.commit_ref_keywords = '*'
     Setting.commit_update_keywords = [{ 'keywords' => 'fixes', 'status_id' => '5' }]
-    changeset = Changeset.new(repository: Project.find(1).repository,
+    changeset = Changeset.new(repository:   Project.find(1).repository,
                               committed_on: Time.now,
-                              comments: 'Synthetischer Commit. Fixes #1',
-                              revision: '98765',
-                              user: committer)
+                              comments:     'Synthetischer Commit. Fixes #1',
+                              revision:     '98765',
+                              user:         committer)
     assert_difference 'Journal.count', 1 do
       changeset.scan_comment_for_issue_ids
     end
