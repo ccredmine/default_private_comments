@@ -1,14 +1,17 @@
-# lib/redmine_default_private_comments/patches.rb
-require_relative 'issue_patch'
-require_relative 'journal_patch'
-require_relative 'labelled_form_builder_patch'
+# frozen_string_literal: true
 
 module RedmineDefaultPrivateComments
+  # Hängt die Patch-Module an die Kernklassen. Wird direkt aus init.rb aufgerufen und ist idempotent
+  # (init.rb läuft schon innerhalb von to_prepare, siehe standards/code.md Abschnitt 3.2).
   module Patches
     def self.apply
-      Issue.prepend IssuePatch if defined?(Issue)
-      Journal.prepend JournalPatch if defined?(Journal)
-      Redmine::Views::LabelledFormBuilder.prepend LabelledFormBuilderPatch
+      prepend_once(Issue, Patches::IssuePatch) if defined?(Issue)
+      prepend_once(Journal, Patches::JournalPatch) if defined?(Journal)
+      prepend_once(Redmine::Views::LabelledFormBuilder, Patches::LabelledFormBuilderPatch)
+    end
+
+    def self.prepend_once(target, patch)
+      target.prepend(patch) unless target.ancestors.include?(patch)
     end
   end
 end

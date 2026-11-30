@@ -45,16 +45,14 @@ class JavascriptAssetTest < Redmine::IntegrationTest
     assert_no_match(/assets|javascripts|\.js\b/, init)
   end
 
-  test 'F23 Q11 Redmine::Hook: nur der Lebenszyklus-Listener ist registriert, kein View-Hook des Plugins' do
-    own = Redmine::Hook.listeners.select { |l| l.class.name == 'RedmineDefaultPrivateCommentsHook' }
-    assert_equal 1, own.size
+  test 'F23 Q11 Redmine::Hook: das Plugin registriert keinen Listener (auch keinen View-Hook)' do
+    # Q05: der frühere Lebenszyklus-Listener RedmineDefaultPrivateCommentsHook entfällt
+    assert_equal [], Redmine::Hook.listeners.select { |l| l.class.name.to_s.start_with?('RedmineDefaultPrivateComments') }
     view_hooks = %i[view_layouts_base_html_head view_layouts_base_body_bottom view_issues_show_details_bottom
                     view_issues_form_details_bottom view_issues_edit_notes_bottom]
     view_hooks.each do |hook|
       assert_not_includes Redmine::Hook.hook_listeners(hook).map { |l| l.class.name }, 'RedmineDefaultPrivateCommentsHook'
     end
-    assert_equal [:after_plugins_loaded],
-                 RedmineDefaultPrivateCommentsHook.public_instance_methods(false) & [:after_plugins_loaded, :view_layouts_base_html_head]
   end
 
   test 'F23 Q11 Ticketseite, Bearbeiten-Formular, Sammelbearbeitung und Layout verweisen nicht auf das Skript' do

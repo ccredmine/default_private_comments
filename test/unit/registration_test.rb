@@ -48,22 +48,42 @@ class RegistrationTest < ActiveSupport::TestCase
   # ---------------------------------------------------------------- F02 Patches und Listener
 
   test 'F02 Patch-Module sind per prepend an Issue, Journal und LabelledFormBuilder gehängt' do
-    assert_includes Issue.ancestors, RedmineDefaultPrivateComments::IssuePatch
-    assert_includes Journal.ancestors, RedmineDefaultPrivateComments::JournalPatch
-    assert_includes Redmine::Views::LabelledFormBuilder.ancestors, RedmineDefaultPrivateComments::LabelledFormBuilderPatch
+    assert_includes Issue.ancestors, RedmineDefaultPrivateComments::Patches::IssuePatch
+    assert_includes Journal.ancestors, RedmineDefaultPrivateComments::Patches::JournalPatch
+    assert_includes Redmine::Views::LabelledFormBuilder.ancestors, RedmineDefaultPrivateComments::Patches::LabelledFormBuilderPatch
     # prepend: das Patch-Modul steht vor der Klasse selbst
-    assert_operator Issue.ancestors.index(RedmineDefaultPrivateComments::IssuePatch), :<, Issue.ancestors.index(Issue)
-    assert_operator Journal.ancestors.index(RedmineDefaultPrivateComments::JournalPatch), :<, Journal.ancestors.index(Journal)
-    assert_operator Redmine::Views::LabelledFormBuilder.ancestors.index(RedmineDefaultPrivateComments::LabelledFormBuilderPatch),
+    assert_operator Issue.ancestors.index(RedmineDefaultPrivateComments::Patches::IssuePatch), :<, Issue.ancestors.index(Issue)
+    assert_operator Journal.ancestors.index(RedmineDefaultPrivateComments::Patches::JournalPatch), :<, Journal.ancestors.index(Journal)
+    assert_operator Redmine::Views::LabelledFormBuilder.ancestors.index(RedmineDefaultPrivateComments::Patches::LabelledFormBuilderPatch),
                     :<, Redmine::Views::LabelledFormBuilder.ancestors.index(Redmine::Views::LabelledFormBuilder)
   end
 
-  test 'F02 Listener RedmineDefaultPrivateCommentsHook ist registriert und antwortet auf after_plugins_loaded' do
-    assert_includes Redmine::Hook.listeners.map { |l| l.class.name }, 'RedmineDefaultPrivateCommentsHook'
-    assert_includes Redmine::Hook.hook_listeners(:after_plugins_loaded).map { |l| l.class.name },
-                    'RedmineDefaultPrivateCommentsHook'
-    assert_equal Redmine::Hook::Listener, RedmineDefaultPrivateCommentsHook.superclass
+  test 'F02 Q05 kein Listener mehr: Patches.apply wird direkt aus init.rb aufgerufen und ist idempotent' do
+    # Befund Q05 behoben: der frühere Listener RedmineDefaultPrivateCommentsHook (after_plugins_loaded) entfällt
+    assert_not Object.const_defined?(:RedmineDefaultPrivateCommentsHook)
+    assert_not_includes Redmine::Hook.listeners.map { |l| l.class.name }, 'RedmineDefaultPrivateCommentsHook'
     assert_respond_to RedmineDefaultPrivateComments::Patches, :apply
+    patches = [RedmineDefaultPrivateComments::Patches::IssuePatch, RedmineDefaultPrivateComments::Patches::JournalPatch,
+               RedmineDefaultPrivateComments::Patches::LabelledFormBuilderPatch]
+    before = [Issue, Journal, Redmine::Views::LabelledFormBuilder].map { |k| k.ancestors.dup }
+    2.times { RedmineDefaultPrivateComments::Patches.apply }
+    assert_equal before, [Issue, Journal, Redmine::Views::LabelledFormBuilder].map(&:ancestors)
+    patches.each { |patch| assert_equal 1, [Issue, Journal, Redmine::Views::LabelledFormBuilder].sum { |k| k.ancestors.count(patch) } }
+  end
+
+  test 'F01 Q05 Struktur: VERSION in lib/, init.rb nur Registrierung ohne eigene Module, Patches nur in lib/' do
+    assert_equal '0.3.0', RedmineDefaultPrivateComments::VERSION
+    assert_equal RedmineDefaultPrivateComments::VERSION, dpc_plugin.version
+    init = File.read(File.join(dpc_plugin_dir, 'init.rb'))
+    assert_no_match(/^\s*module\s/, init)
+    assert_no_match(/^\s*class\s/, init)
+    assert_match(/RedmineDefaultPrivateComments::Patches\.apply/, init)
+    %w[issue_patch journal_patch labelled_form_builder_patch].each do |name|
+      assert File.file?(File.join(dpc_plugin_dir, "lib/redmine_default_private_comments/patches/#{name}.rb")), name
+      assert_not File.exist?(File.join(dpc_plugin_dir, "lib/redmine_default_private_comments/#{name}.rb")), name
+    end
+    assert_equal({ 'enabled' => '1', 'project_based' => '0' }, RedmineDefaultPrivateComments::Settings::DEFAULTS)
+    assert RedmineDefaultPrivateComments::Settings::DEFAULTS.frozen?
   end
 
   test 'F02 F16: IssuePatch.prepended hat den Callback after_initialize :set_private_notes_default an Issue registriert' do
@@ -104,7 +124,7 @@ class RegistrationTest < ActiveSupport::TestCase
     journal = Journal.new(journalized: dpc_issue)
     assert_respond_to journal, :private_notes_or_default
     assert_not journal.instance_variable_defined?(:@current_journal)
-    assert_equal RedmineDefaultPrivateComments::JournalPatch, journal.method(:private_notes_or_default).owner
+    assert_equal RedmineDefaultPrivateComments::Patches::JournalPatch, journal.method(:private_notes_or_default).owner
   end
 
   test 'F24 Q10: bei aktivem Plugin liefert die Methode nur die Rechteprüfung des aktuellen Benutzers' do
