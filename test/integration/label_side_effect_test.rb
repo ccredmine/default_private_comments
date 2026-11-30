@@ -168,40 +168,55 @@ class LabelledFormBuilderPatchTest < Redmine::HelperTest
     assert_select_in html, 'input[checked]', 0
   end
 
-  test 'F08 Builder: issue/private_notes mit @issue und Recht, Plugin an: angehakt (Quelle ist @issue der View)' do
+  test 'F08 Builder: issue/private_notes mit Recht, Plugin an: angehakt (Quelle ist das Objekt des Builders)' do
     User.current = dpc_manager
-    @issue = dpc_issue
     html = build(:issue, dpc_issue) { |f| f.check_box(:private_notes, no_label: true) }
     assert_select_in html, 'input#issue_private_notes[checked]', 1
   end
 
-  test 'F08 Q13 Builder: ohne @issue in der View keine Vorbelegung, stillschweigend (kein Fehler)' do
+  test 'F08 Q13 behoben: @issue der View spielt keine Rolle, auch ohne @issue wird vorbelegt' do
     User.current = dpc_manager
     @issue = nil
     html = build(:issue, dpc_issue) { |f| f.check_box(:private_notes, no_label: true) }
     assert_select_in html, 'input#issue_private_notes', 1
-    assert_select_in html, 'input#issue_private_notes[checked]', 0
+    assert_select_in html, 'input#issue_private_notes[checked]', 1
   end
 
-  test 'F08 Q13 Builder: das Objekt des Builders spielt keine Rolle, nur @issue der View' do
+  test 'F08 Q13 behoben: maßgeblich ist das Objekt des Builders, nicht ein anderes @issue der View' do
+    # Projekt 1 mit Modul, Projekt 5 ohne Modul, project_based=1
+    dpc_settings(enabled: '1', project_based: '1')
+    dpc_enable_module(dpc_project)
+    other = Issue.where(project_id: 5).first
+    assert_not_nil other
+    User.current = dpc_manager
+    assert User.current.allowed_to?(:set_notes_private, other.project)
+
+    @issue = other
+    html = build(:issue, dpc_issue) { |f| f.check_box(:private_notes, no_label: true) }
+    assert_select_in html, 'input#issue_private_notes[checked]', 1, 'Objekt in Projekt 1 (Modul an) bestimmt'
+
+    @issue = dpc_issue
+    html = build(:issue, other) { |f| f.check_box(:private_notes, no_label: true) }
+    assert_select_in html, 'input#issue_private_notes[checked]', 0, 'Objekt in Projekt 5 (Modul aus) bestimmt'
+  end
+
+  test 'F08 Q13 behoben: Objekt kein Issue (Builder-Name issue): keine Vorbelegung, kein Fehler, Kernverhalten' do
     User.current = dpc_manager
     @issue = dpc_issue
-    other = Issue.find(2)
-    html = build(:issue, other) { |f| f.check_box(:private_notes, no_label: true) }
-    assert_select_in html, 'input#issue_private_notes[checked]', 1
+    html = build(:issue, Journal.new) { |f| f.check_box(:private_notes, no_label: true) }
+    assert_select_in html, 'input#issue_private_notes', 1
+    assert_select_in html, 'input#issue_private_notes[checked]', 0
   end
 
   test 'F11 Builder: Plugin aus, kein Journal: nicht angehakt (nil)' do
     dpc_settings(enabled: '0')
     User.current = dpc_manager
-    @issue = dpc_issue
     html = build(:issue, dpc_issue) { |f| f.check_box(:private_notes, no_label: true) }
     assert_select_in html, 'input#issue_private_notes[checked]', 0
   end
 
   test 'F12 Builder: ohne Recht (Developer) und Plugin an: nicht angehakt' do
     User.current = dpc_developer
-    @issue = dpc_issue
     html = build(:issue, dpc_issue) { |f| f.check_box(:private_notes, no_label: true) }
     assert_select_in html, 'input#issue_private_notes[checked]', 0
   end
@@ -234,7 +249,6 @@ class LabelledFormBuilderPatchTest < Redmine::HelperTest
 
   test 'F22 Q03 Builder: Notizfeld issue/private_notes mit :label wird nicht doppelt beschriftet (Option :label erreicht Rails nicht)' do
     User.current = dpc_manager
-    @issue = dpc_issue
     html = build(:issue, dpc_issue) { |f| f.check_box(:private_notes, label: 'Eigener Text') }
     assert_select_in html, 'label[for=issue_private_notes]', text: 'Eigener Text'
     assert_no_match(/label="/, html, 'die Option :label darf nicht als Attribut im input landen')
