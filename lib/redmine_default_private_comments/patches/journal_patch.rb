@@ -33,6 +33,8 @@ module RedmineDefaultPrivateComments
       def default_private_notes?
         return false unless new_record? && !private_notes_explicit?
         return false unless journalized.is_a?(Issue) && notes.present? && user
+        # Systemnotiz aus Changeset#fix_issue: kein Weg der Vorbelegung (ChangesetPatch)
+        return false if ChangesetPatch.active?
 
         issue_project = project
         RedmineDefaultPrivateComments.enabled_for_project?(issue_project) &&

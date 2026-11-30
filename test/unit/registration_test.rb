@@ -47,7 +47,8 @@ class RegistrationTest < ActiveSupport::TestCase
 
   # ---------------------------------------------------------------- F02 Patches und Listener
 
-  test 'F02 Patch-Module sind per prepend an Issue, Journal, Project, IssuesHelper und LabelledFormBuilder gehängt' do
+  test 'F02 Patch-Module sind per prepend an Issue, Journal, Changeset, Project, IssuesHelper und LabelledFormBuilder gehängt' do
+    assert_includes Changeset.ancestors, RedmineDefaultPrivateComments::Patches::ChangesetPatch
     assert_includes Project.ancestors, RedmineDefaultPrivateComments::Patches::ProjectPatch
     assert_includes IssuesHelper.ancestors, RedmineDefaultPrivateComments::Patches::IssuesHelperPatch
     assert_includes Issue.ancestors, RedmineDefaultPrivateComments::Patches::IssuePatch
@@ -67,8 +68,9 @@ class RegistrationTest < ActiveSupport::TestCase
     assert_respond_to RedmineDefaultPrivateComments::Patches, :apply
     patches = [RedmineDefaultPrivateComments::Patches::IssuePatch, RedmineDefaultPrivateComments::Patches::JournalPatch,
                RedmineDefaultPrivateComments::Patches::LabelledFormBuilderPatch, RedmineDefaultPrivateComments::Patches::ProjectPatch,
-               RedmineDefaultPrivateComments::Patches::IssuesHelperPatch]
-    targets = [Issue, Journal, Project, IssuesHelper, Redmine::Views::LabelledFormBuilder]
+               RedmineDefaultPrivateComments::Patches::IssuesHelperPatch,
+               RedmineDefaultPrivateComments::Patches::ChangesetPatch]
+    targets = [Issue, Journal, Project, IssuesHelper, Redmine::Views::LabelledFormBuilder, Changeset]
     before = targets.map { |k| k.ancestors.dup }
     2.times { RedmineDefaultPrivateComments::Patches.apply }
     assert_equal before, targets.map(&:ancestors)
