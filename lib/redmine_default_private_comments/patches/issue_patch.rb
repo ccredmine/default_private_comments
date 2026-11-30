@@ -36,6 +36,16 @@ module RedmineDefaultPrivateComments
 
         @current_journal&.private_notes || User.current.allowed_to?(:set_notes_private, project)
       end
+
+      private
+
+      # Der Kern schließt Duplikate in before_save, also bevor das Journal des Tickets angelegt ist, und
+      # übernimmt dessen private_notes. Ohne diese Vorabentscheidung stünde dort noch der Spaltenwert false,
+      # und die Duplikate bekämen ausdrücklich öffentliche Notizen (Befund Q01).
+      def close_duplicates
+        @current_journal&.apply_default_private_notes
+        super
+      end
     end
   end
 end

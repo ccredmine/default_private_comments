@@ -12,7 +12,7 @@ require File.expand_path('../test_helper', __dir__)
 #   Kern: Issue#safe_attributes 'private_notes' nur wenn !new_record? und allowed_to?(:set_notes_private);
 #     issues/_edit.html.erb rendert `f.check_box :private_notes` nur dann; der Plugin-Patch am Builder wird
 #     über @issue (View-Variable) gesteuert.
-# Überwiegend Ist-Verhalten; Befunde Q01, Q04 sind vermerkt, Q02 ist behoben (F10).
+# Überwiegend Ist-Verhalten; Q02 (F10), Q04 (neue Projekte) und Q01 (serverseitige Vorbelegung, F13) sind behoben.
 class IssueFormTest < Redmine::ControllerTest
   include DefaultPrivateCommentsTestHelper
   include DefaultPrivateCommentsControllerAssertions
@@ -293,10 +293,31 @@ class IssueFormTest < Redmine::ControllerTest
     assert_select "div#change-#{journal.id}.private-notes", 0
   end
 
-  test 'F13 Notiz ganz ohne Parameter private_notes: öffentlich (das Plugin ändert nur die Vorbelegung, nicht die Speicherung)' do
+  test 'F13 Q01 beabsichtigte Abweichung: Notiz ganz ohne Parameter private_notes wird privat (nicht ausdrücklich übergeben)' do
+    # Vorher öffentlich ("das Plugin ändert nur die Vorbelegung"). Seit Q01 gilt die Vorbelegung serverseitig; das
+    # HTML-Formular sendet immer einen Wert (versteckte 0), nur ein Aufruf ohne Parameter fällt unter den Default.
     as 2
     patch :update, params: { id: 1, issue: { notes: 'Ohne Feld' } }
+    assert_equal true, dpc_last_journal(dpc_issue).private_notes
+  end
+
+  test 'F13 Q01 ohne Parameter, aber Nutzer ohne Recht (Developer): öffentlich' do
+    as 3
+    patch :update, params: { id: 1, issue: { notes: 'Ohne Feld, ohne Recht' } }
     assert_equal false, dpc_last_journal(dpc_issue).private_notes
+  end
+
+  test 'F13 Q01 ohne Parameter bei Plugin aus oder project_based=1 ohne Modul: öffentlich' do
+    as 2
+    dpc_settings(enabled: '0')
+    patch :update, params: { id: 1, issue: { notes: 'Plugin aus' } }
+    assert_equal false, dpc_last_journal(dpc_issue).private_notes
+    dpc_settings(enabled: '1', project_based: '1')
+    patch :update, params: { id: 1, issue: { notes: 'Ohne Modul' } }
+    assert_equal false, dpc_last_journal(dpc_issue).private_notes
+    dpc_enable_module
+    patch :update, params: { id: 1, issue: { notes: 'Mit Modul' } }
+    assert_equal true, dpc_last_journal(dpc_issue).private_notes
   end
 
   test 'F13 Benachrichtigung zu einer privaten Notiz geht nur an Nutzer mit view_private_notes' do

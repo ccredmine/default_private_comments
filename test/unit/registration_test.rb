@@ -121,28 +121,11 @@ class RegistrationTest < ActiveSupport::TestCase
 
   # ---------------------------------------------------------------- F24 JournalPatch
 
-  test 'F24 Q10: JournalPatch#private_notes_or_default existiert auf Journal, hat kein @current_journal' do
-    # IST-Verhalten, soll später geändert werden (Q10: toter Code)
-    journal = Journal.new(journalized: dpc_issue)
-    assert_respond_to journal, :private_notes_or_default
-    assert_not journal.instance_variable_defined?(:@current_journal)
-    assert_equal RedmineDefaultPrivateComments::Patches::JournalPatch, journal.method(:private_notes_or_default).owner
-  end
-
-  test 'F24 Q10: bei aktivem Plugin liefert die Methode nur die Rechteprüfung des aktuellen Benutzers' do
-    # IST-Verhalten, soll später geändert werden
-    journal = Journal.new(journalized: dpc_issue)
-    User.current = dpc_manager
-    assert_equal true, journal.private_notes_or_default
-    User.current = dpc_developer
-    assert_equal false, journal.private_notes_or_default
-  end
-
-  test 'F24 Q10: bei ausgeschaltetem Plugin liefert die Methode nil (kein @current_journal)' do
-    # IST-Verhalten, soll später geändert werden
-    dpc_settings(enabled: '0')
-    User.current = dpc_manager
-    assert_nil Journal.new(journalized: dpc_issue).private_notes_or_default
+  test 'F24 Q10 behoben: JournalPatch#private_notes_or_default ist entfernt, der Patch trägt die serverseitige Vorbelegung (Q01)' do
+    # Details und Verhalten: journal_patch_test.rb
+    assert_not Journal.new(journalized: dpc_issue).respond_to?(:private_notes_or_default)
+    assert_includes Journal.ancestors, RedmineDefaultPrivateComments::Patches::JournalPatch
+    assert_includes Journal._create_callbacks.map(&:filter), :apply_default_private_notes
   end
 
   # ---------------------------------------------------------------- F10 Q02 IssuePatch#private_notes_or_default
