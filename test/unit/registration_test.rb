@@ -143,6 +143,38 @@ class RegistrationTest < ActiveSupport::TestCase
     assert_nil Journal.new(journalized: dpc_issue).private_notes_or_default
   end
 
+  # ---------------------------------------------------------------- F10 Q02 IssuePatch#private_notes_or_default
+
+  test 'F10 Q02 behoben: ohne ausdrückliche Eingabe gilt die Vorbelegung (Recht), mit Eingabe der gesetzte Wert' do
+    User.current = dpc_manager
+    issue = dpc_issue
+    issue.init_journal(dpc_manager)
+    assert_equal true, issue.private_notes_or_default, 'frisches Journal, nichts gesetzt: Vorbelegung'
+    issue.private_notes = false
+    assert_equal false, issue.private_notes_or_default, 'ausdrücklich abgewählt: false bleibt false'
+    issue.private_notes = true
+    assert_equal true, issue.private_notes_or_default
+  end
+
+  test 'F10 Q02 behoben: ausdrückliche Abwahl auch bei Nutzer ohne Recht false, ohne Journal nil/Vorbelegung unverändert' do
+    User.current = dpc_developer
+    issue = dpc_issue
+    assert_equal false, issue.private_notes_or_default, 'ohne Journal und ohne Recht: false'
+    issue.init_journal(dpc_developer)
+    issue.private_notes = false
+    assert_equal false, issue.private_notes_or_default
+  end
+
+  test 'F10 Q02 Plugin aus: Wert des Journals (Kern-Verhalten), Zuweisung ändert daran nichts' do
+    dpc_settings(enabled: '0')
+    User.current = dpc_manager
+    issue = dpc_issue
+    issue.init_journal(dpc_manager)
+    assert_equal false, issue.private_notes_or_default
+    issue.private_notes = true
+    assert_equal true, issue.private_notes_or_default
+  end
+
   # ---------------------------------------------------------------- F06/F07 Modul und Recht in der Zugriffssteuerung
 
   test 'F06 Projektmodul default_private_comments ist verfügbar, aber kein Standardmodul' do

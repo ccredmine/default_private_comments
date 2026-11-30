@@ -12,7 +12,7 @@ require File.expand_path('../test_helper', __dir__)
 #   Kern: Issue#safe_attributes 'private_notes' nur wenn !new_record? und allowed_to?(:set_notes_private);
 #     issues/_edit.html.erb rendert `f.check_box :private_notes` nur dann; der Plugin-Patch am Builder wird
 #     über @issue (View-Variable) gesteuert.
-# Alles IST-Verhalten; Befunde Q01, Q02, Q04 sind vermerkt.
+# Überwiegend Ist-Verhalten; Befunde Q01, Q04 sind vermerkt, Q02 ist behoben (F10).
 class IssueFormTest < Redmine::ControllerTest
   include DefaultPrivateCommentsTestHelper
   include DefaultPrivateCommentsControllerAssertions
@@ -78,15 +78,39 @@ class IssueFormTest < Redmine::ControllerTest
 
   # ---------------------------------------------------------------- F10 Fehlerfall
 
-  test 'F10 Q02 Absenden mit abgewähltem Haken und Validierungsfehler: Formular kommt wieder angehakt' do
-    # Ist-Verhalten, Befund Q02: @current_journal.private_notes (false) || allowed_to? macht false wieder true
+  test 'F10 Q02 behoben: Absenden mit abgewähltem Haken und Validierungsfehler: Haken bleibt abgewählt' do
     as 2
     patch :update, params: { id: 1, issue: { subject: '', notes: 'öffentlich gemeint', private_notes: '0' } }
     assert_response :success
     assert_select 'div#errorExplanation'
     assert_select 'textarea#issue_notes', text: /öffentlich gemeint/
-    assert_private_notes_checkbox true
+    assert_private_notes_checkbox false
     assert_equal 0, journals_of(1).where(notes: 'öffentlich gemeint').count, 'nichts gespeichert'
+  end
+
+  test 'F10 Q02 behoben: erneutes Absenden nach dem Fehler speichert die Notiz öffentlich' do
+    as 2
+    patch :update, params: { id: 1, issue: { subject: '', notes: 'öffentlich gemeint', private_notes: '0' } }
+    assert_private_notes_checkbox false
+    patch :update, params: { id: 1, issue: { subject: 'Wieder gültig', notes: 'öffentlich gemeint', private_notes: '0' } }
+    assert_redirected_to '/issues/1'
+    assert_equal false, dpc_last_journal(dpc_issue).private_notes
+  end
+
+  test 'F10 Q02 behoben: Bearbeitungskonflikt (StaleObjectError) mit abgewähltem Haken: Haken bleibt abgewählt' do
+    as 2
+    patch :update, params: { id: 1, issue: { notes: 'öffentlich gemeint', private_notes: '0',
+                                             lock_version: dpc_issue.lock_version - 1 } }
+    assert_response :success
+    assert_select 'div.conflict'
+    assert_private_notes_checkbox false
+  end
+
+  test 'F10 Q02 Fehlerfall ohne ausdrückliche Eingabe (Parameter private_notes fehlt): Vorbelegung gilt, angehakt' do
+    as 2
+    patch :update, params: { id: 1, issue: { subject: '', notes: 'ohne Feld' } }
+    assert_response :success
+    assert_private_notes_checkbox true
   end
 
   test 'F10 Absenden mit angehaktem Haken und Validierungsfehler: bleibt angehakt' do
@@ -96,8 +120,7 @@ class IssueFormTest < Redmine::ControllerTest
     assert_private_notes_checkbox true
   end
 
-  test 'F10 Q02 Fehlerfall mit Plugin aus (F11): die Abwahl bleibt erhalten, der Haken bleibt aus' do
-    # Kern-Verhalten ohne Plugin; zeigt den Unterschied zu Q02
+  test 'F10 Fehlerfall mit Plugin aus (F11): die Abwahl bleibt erhalten, der Haken bleibt aus (Kern-Verhalten, jetzt wie mit Plugin)' do
     dpc_settings(enabled: '0')
     as 2
     patch :update, params: { id: 1, issue: { subject: '', notes: 'x', private_notes: '0' } }

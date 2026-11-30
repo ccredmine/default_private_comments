@@ -20,10 +20,20 @@ module RedmineDefaultPrivateComments
         super if defined?(super)
       end
 
+      # Merkt sich, dass der Wert ausdrücklich gesetzt wurde (Formularwert, auch "0"/false), damit
+      # private_notes_or_default beim Neurendern nach einem Fehler die Abwahl respektiert (Q02).
+      def private_notes=(value)
+        @private_notes_assigned = true
+        super
+      end
+
       def private_notes_or_default
         unless RedmineDefaultPrivateComments.enabled_for_project?(project)
           return @current_journal&.private_notes
         end
+        # Ausdrücklich gesetzter Formularwert gilt, auch false; Vorbelegung nur ohne ausdrückliche Eingabe
+        return @current_journal.private_notes if @private_notes_assigned && @current_journal
+
         @current_journal&.private_notes || User.current.allowed_to?(:set_notes_private, project)
       end
     end
