@@ -5,7 +5,7 @@
 #
 # Der Kern-Helfer lädt alle Kern-Fixtures (`fixtures :all`), deshalb braucht dieses Plugin keine eigene
 # Fixture-Liste. Alle Daten sind synthetisch (Kern-Fixtures); eigene Adressen nur unter example.test.
-require File.expand_path(File.dirname(__FILE__) + '/../../../test/test_helper')
+require File.expand_path('../../../test/test_helper', __dir__)
 
 # Die Tests dürfen nie Mails verschicken: nur die Test-Zustellung (ActionMailer::Base.deliveries),
 # unabhängig von der Konfiguration der Instanz.
@@ -29,8 +29,13 @@ module DefaultPrivateCommentsTestHelper
     base.teardown do
       dpc_clear_settings
       User.current = nil
-      ::I18n.locale = 'en'
+      ::I18n.locale = 'en' # rubocop:disable Rails/I18nLocaleAssignment -- Teardown, kein Block möglich
     end
+  end
+
+  # Setzt die Sprache eines Benutzers (Kern-Fixtures) über den regulären Speicherweg.
+  def dpc_set_language(user_id, lang)
+    User.find(user_id).update!(language: lang)
   end
 
   # Speichert den Einstellungs-Hash genau so, wie er übergeben wird (auch unvollständig).

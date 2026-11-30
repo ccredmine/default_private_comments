@@ -48,14 +48,17 @@ class SettingsPageTest < Redmine::IntegrationTest
     assert_select 'input[type=submit][value=?]', 'Apply'
   end
 
-  GERMAN_WORDS = /Plugin aktivieren|Projektbasierte|Wenn aktiviert|Hakt |Notizfeld|Projektmodul|Sammelbearbeitung|Bearbeiten-Formular|Duplikate|Recht „|angehakt|Bestehende Projekte/
+  GERMAN_WORDS = Regexp.union(
+    ['Plugin aktivieren', 'Projektbasierte', 'Wenn aktiviert', 'Hakt ', 'Notizfeld', 'Projektmodul', 'Sammelbearbeitung',
+     'Bearbeiten-Formular', 'Duplikate', 'Recht „', 'angehakt', 'Bestehende Projekte']
+  )
 
   def settings_text
     css_select('div#settings').map(&:text).join(' ').squish
   end
 
   test 'F03 Q06 behoben: Texte kommen aus der Locale und folgen der Sprache des Administrators (de)' do
-    User.find(1).update_column(:language, 'de')
+    dpc_set_language(1, 'de')
     log_user('admin', 'admin')
     get PATH
     assert_response :success
@@ -68,7 +71,7 @@ class SettingsPageTest < Redmine::IntegrationTest
   end
 
   test 'F03 Q06 behoben: Texte kommen aus der Locale und folgen der Sprache des Administrators (en), kein deutsches Wort' do
-    User.find(1).update_column(:language, 'en')
+    dpc_set_language(1, 'en')
     log_user('admin', 'admin')
     get PATH
     assert_response :success
@@ -81,7 +84,7 @@ class SettingsPageTest < Redmine::IntegrationTest
   test 'F03 F04 Q06 behoben: auch nach dem Speichern ist die Seite in de und en vollständig lokalisiert' do
     log_user('admin', 'admin')
     { 'de' => 'Erfolgreich aktualisiert', 'en' => 'Successful update' }.each do |lang, flash|
-      User.find(1).update_column(:language, lang)
+      dpc_set_language(1, lang)
       post PATH, params: { settings: { enabled: '1', project_based: '1' } }
       assert_redirected_to PATH
       follow_redirect!
@@ -95,7 +98,7 @@ class SettingsPageTest < Redmine::IntegrationTest
   end
 
   test 'F03 Q15 behoben: erster Hinweis erklärt die Wirkung, zweiter ist ein vollständiger Text mit Satzzeichen (de)' do
-    User.find(1).update_column(:language, 'de')
+    dpc_set_language(1, 'de')
     log_user('admin', 'admin')
     get PATH
     assert_select 'small', 0
@@ -120,14 +123,14 @@ class SettingsPageTest < Redmine::IntegrationTest
          'automatically (it can be deselected when creating the project). Existing projects without the module are not ' \
          'changed and will have no default afterwards; there the module must be enabled under Project → Settings → Modules.'
     { 'de' => de, 'en' => en }.each do |lang, sentence|
-      User.find(1).update_column(:language, lang)
+      dpc_set_language(1, lang)
       get PATH
       assert_includes css_select('div#settings em.info')[1].text.squish, sentence
     end
   end
 
   test 'F03 Q15 behoben: englischer Hinweis zur Wirkung nennt die Kern-Bezeichnungen der Option und des Rechts' do
-    User.find(1).update_column(:language, 'en')
+    dpc_set_language(1, 'en')
     log_user('admin', 'admin')
     get PATH
     info = css_select('div#settings em.info').first.text.squish

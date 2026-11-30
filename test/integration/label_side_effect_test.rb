@@ -18,7 +18,7 @@ class LabelSideEffectTest < Redmine::IntegrationTest
   end
 
   def set_language(user_id, lang)
-    User.find(user_id).update_column(:language, lang)
+    dpc_set_language(user_id, lang)
   end
 
   # ---------------------------------------------------------------- F22 Version

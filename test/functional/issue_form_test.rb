@@ -50,7 +50,7 @@ class IssueFormTest < Redmine::ControllerTest
   end
 
   test 'F08 Ticketseite in der Sprache de: Beschriftung "Privater Kommentar", Haken angehakt' do
-    User.find(2).update_column(:language, 'de')
+    dpc_set_language(2, 'de')
     as 2
     get :show, params: { id: 1 }
     assert_response :success

@@ -169,7 +169,7 @@ class OtherPathsTest < Redmine::IntegrationTest
     end
     [1, 2].each do |id|
       last_two = journals_of(id).last(2)
-      assert_equal [false, true], last_two.map(&:private_notes).sort_by { |v| v ? 1 : 0 }
+      assert_equal([false, true], last_two.map(&:private_notes).sort_by { |v| v ? 1 : 0 })
       assert_equal true, last_two.find { |j| j.notes.present? }.private_notes
       assert_equal false, last_two.find { |j| j.details.any? }.private_notes
     end
@@ -398,7 +398,7 @@ class OtherPathsApiTest < Redmine::ApiTest::Base
     get '/issues/1.json?include=journals', headers: credentials('jsmith', 'jsmith')
     assert_response :success
     journals = response_data['issue']['journals']
-    assert journals.all? { |j| j.key?('private_notes') }
+    assert(journals.all? { |j| j.key?('private_notes') })
     assert_equal true, journals.last['private_notes']
     assert_equal false, journals.first['private_notes']
   end

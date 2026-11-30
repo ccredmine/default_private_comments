@@ -75,7 +75,7 @@ class RegistrationTest < ActiveSupport::TestCase
     before = targets.map { |k| k.ancestors.dup }
     2.times { RedmineDefaultPrivateComments::Patches.apply }
     assert_equal before, targets.map(&:ancestors)
-    patches.each { |patch| assert_equal 1, targets.sum { |k| k.ancestors.count(patch) } }
+    patches.each { |patch| assert_equal(1, targets.sum { |k| k.ancestors.count(patch) }) }
   end
 
   test 'F01 Q05 Struktur: VERSION in lib/, init.rb nur Registrierung ohne eigene Module, Patches nur in lib/' do
@@ -192,7 +192,7 @@ class RegistrationTest < ActiveSupport::TestCase
     files = Dir.glob(File.join(dir, '{init.rb,lib/**/*.rb,app/**/*,assets/**/*}')).select { |f| File.file?(f) }
     assert_includes files.map { |f| File.basename(f) }, 'init.rb'
     hits = files.select { |f| File.read(f).include?('use_default_private_comments') }
-    assert_equal ['init.rb'], hits.map { |f| File.basename(f) }
+    assert_equal(['init.rb'], hits.map { |f| File.basename(f) })
     init = File.read(File.join(dir, 'init.rb'))
     assert_equal 1, init.scan('use_default_private_comments').size
     assert_match(/map\.permission :use_default_private_comments, \{\}/, init)

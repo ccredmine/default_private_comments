@@ -14,11 +14,11 @@ class ChangesetPatchTest < ActiveSupport::TestCase
   end
 
   # Schreibt einen Commit, der Ticket 1 über eine Update-Regel auf "Geschlossen" setzt, und gibt das neue Journal zurück.
-  def commit_fixing_issue_1(committer)
+  def commit_fixing_first_issue(committer)
     Setting.commit_ref_keywords = '*'
     Setting.commit_update_keywords = [{ 'keywords' => 'fixes', 'status_id' => '5' }]
     changeset = Changeset.new(repository:   Project.find(1).repository,
-                              committed_on: Time.now,
+                              committed_on: Time.zone.now,
                               comments:     'Synthetischer Commit. Fixes #1',
                               revision:     '98765',
                               user:         committer)
@@ -32,7 +32,7 @@ class ChangesetPatchTest < ActiveSupport::TestCase
   test 'Q01 Commit-Referenznotiz bleibt öffentlich, Committer mit set_notes_private, Plugin an' do
     assert dpc_manager.allowed_to?(:set_notes_private, dpc_project)
     assert RedmineDefaultPrivateComments.enabled_for_project?(dpc_project)
-    journal = commit_fixing_issue_1(dpc_manager)
+    journal = commit_fixing_first_issue(dpc_manager)
     assert_match(/changeset/i, journal.notes)
     assert_equal false, journal.private_notes
     assert_equal dpc_manager.id, journal.user_id
@@ -41,7 +41,7 @@ class ChangesetPatchTest < ActiveSupport::TestCase
   test 'Q01 Commit-Referenznotiz bleibt öffentlich auch mit project_based=1 und aktivem Modul' do
     dpc_settings(enabled: '1', project_based: '1')
     dpc_enable_module
-    assert_equal false, commit_fixing_issue_1(dpc_manager).private_notes
+    assert_equal false, commit_fixing_first_issue(dpc_manager).private_notes
   end
 
   test 'Q01 Gegenprobe: derselbe Nutzer schreibt über den normalen Weg privat' do
@@ -53,7 +53,7 @@ class ChangesetPatchTest < ActiveSupport::TestCase
   end
 
   test 'Q01 der Marker wird nach dem Commit zurückgesetzt, die Vorbelegung gilt danach wieder' do
-    commit_fixing_issue_1(dpc_manager)
+    commit_fixing_first_issue(dpc_manager)
     assert_not RedmineDefaultPrivateComments::Patches::ChangesetPatch.active?
     issue = Issue.find(2)
     issue.init_journal(dpc_manager, 'Danach wieder privat')
@@ -62,7 +62,7 @@ class ChangesetPatchTest < ActiveSupport::TestCase
   end
 
   test 'Q01 der Marker wird auch bei einer Ausnahme in fix_issue zurückgesetzt' do
-    changeset = Changeset.new(repository: Project.find(1).repository, committed_on: Time.now,
+    changeset = Changeset.new(repository: Project.find(1).repository, committed_on: Time.zone.now,
                               comments: 'Fixes #1', revision: '98766', user: dpc_manager)
     issue = Issue.find(1)
     issue.define_singleton_method(:reload) { raise 'synthetischer Fehler' }
