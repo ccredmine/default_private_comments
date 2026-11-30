@@ -16,7 +16,9 @@ module RedmineDefaultPrivateComments
     module IssuesHelperPatch
       PRIVATE_NOTES_FIELD = 'issue[private_notes]'
 
-      def check_box_tag(name, value = '1', checked = false, options = {})
+      # Signatur wie ActionView::Helpers::FormTagHelper#check_box_tag; ein Schlüsselwort statt checked = false
+      # würde den Kern-Aufruf (positionelles checked) brechen.
+      def check_box_tag(name, value = '1', checked = false, options = {}) # rubocop:disable Style/OptionalBooleanParameter
         return super unless bulk_edit_private_notes_box?(name)
 
         projects = Array(@projects)

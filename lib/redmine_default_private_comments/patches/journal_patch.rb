@@ -45,7 +45,6 @@ module RedmineDefaultPrivateComments
       # IssuePatch#close_duplicates (vor dem Anlegen des Journals) aufgerufen.
       def apply_default_private_notes
         self.private_notes = true if default_private_notes?
-        true
       end
     end
   end
