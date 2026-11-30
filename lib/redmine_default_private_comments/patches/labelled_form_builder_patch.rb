@@ -11,7 +11,9 @@ module RedmineDefaultPrivateComments
             options[:checked] = issue.private_notes_or_default
           end
         end
-        super(field, options.except(:label), checked_value, unchecked_value)
+        # Alle anderen Checkboxen bleiben unverändert (Befund Q03: :label wird nicht mehr entfernt;
+        # der Kern entfernt :label vor dem Aufruf von Rails selbst).
+        super(field, options, checked_value, unchecked_value)
       end
     end
   end
