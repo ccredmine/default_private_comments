@@ -29,6 +29,7 @@ module DefaultPrivateCommentsTestHelper
     base.teardown do
       dpc_clear_settings
       User.current = nil
+      ::I18n.locale = 'en'
     end
   end
 
