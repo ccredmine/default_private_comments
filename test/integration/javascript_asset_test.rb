@@ -2,39 +2,25 @@
 
 require File.expand_path('../test_helper', __dir__)
 
-# F23: assets/javascripts/default_private_comment.js existiert, wird aber von keiner Seite eingebunden.
-# Ein Browser- oder Node-Test ist nicht nötig: node ist im Redmine-Image des Teststapels nicht installiert
-# (docker/redmine/Dockerfile enthält kein node), und das Verhalten ist vollständig serverseitig im HTML prüfbar
-# (Datei nicht verlinkt, Haken kommt aus dem Server-HTML, siehe F08).
-# Ist-Verhalten, Befund Q11.
+# F23: Das Skript assets/javascripts/default_private_comment.js wurde von keiner Seite eingebunden und ist entfernt
+# (Befund Q11 behoben). Die Tests sichern als Regression, dass es weder die Datei noch einen Verweis darauf gibt und
+# dass der Haken ausschließlich aus dem Server-HTML kommt (siehe F08). Ein Browser- oder Node-Test ist nicht nötig:
+# das Verhalten ist vollständig im HTML prüfbar.
 class JavascriptAssetTest < Redmine::IntegrationTest
   include DefaultPrivateCommentsTestHelper
 
   JS_NAME = 'default_private_comment.js'
 
-  def js_file
-    File.join(dpc_plugin_dir, 'assets', 'javascripts', 'default_private_comment.js')
-  end
-
   def plugin_files
     Dir.glob(File.join(dpc_plugin_dir, '{init.rb,lib/**/*,app/**/*,config/**/*}')).select { |f| File.file?(f) }
   end
 
-  test 'F23 Q11 die Datei existiert und setzt bei DOMContentLoaded #issue_private_notes auf checked' do
-    assert File.file?(js_file)
-    source = File.read(js_file)
-    assert_includes source, 'DOMContentLoaded'
-    assert_includes source, 'getElementById("issue_private_notes")'
-    assert_match(/checkbox\.checked\s*=\s*true/, source)
-    assert_match(/if \(checkbox && !checkbox\.checked\)/, source)
+  test 'F23 Q11 behoben: die Datei und das Verzeichnis assets existieren nicht mehr' do
+    assert_not File.exist?(File.join(dpc_plugin_dir, 'assets', 'javascripts', JS_NAME))
+    assert_not File.exist?(File.join(dpc_plugin_dir, 'assets')), 'leeres assets-Verzeichnis ist entfernt'
   end
 
-  test 'F23 Q11 das Skript ist bedingungslos: keine Prüfung auf Einstellung, Projekt oder Recht' do
-    source = File.read(js_file)
-    assert_no_match(/enabled|project_based|allowed|module|permission/i, source)
-  end
-
-  test 'F23 Q11 kein Plugin-Code bindet die Datei ein (kein javascript_include_tag, kein View-Hook, keine Asset-Regel)' do
+  test 'F23 Q11 Regression: kein Plugin-Code verweist auf ein Skript (kein javascript_include_tag, kein View-Hook, keine Asset-Regel)' do
     plugin_files.each do |file|
       content = File.read(file)
       assert_not_includes content, JS_NAME, "#{file} verweist auf das Skript"
