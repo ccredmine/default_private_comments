@@ -21,7 +21,8 @@ class RegistrationTest < ActiveSupport::TestCase
   test 'F01 Metadaten: Name, Beschreibung, Autor, URLs' do
     plugin = dpc_plugin
     assert_equal 'Redmine Default Private Comments', plugin.name
-    assert_equal 'Aktiviert die Checkbox „Privater Kommentar“ standardmäßig, wenn der Nutzer berechtigt ist.', plugin.description
+    # Befund Q06: der Kern gibt description als feste Zeichenkette aus, daher ein kurzer englischer Text
+    assert_equal 'Pre-checks the "Private notes" checkbox by default for users who may set notes as private.', plugin.description
     assert_equal 'Leander Kretschmer', plugin.author
     assert_equal 'https://github.com/leanderkretschmer', plugin.author_url
     assert_equal 'https://github.com/ccredmine/default_private_comments', plugin.url

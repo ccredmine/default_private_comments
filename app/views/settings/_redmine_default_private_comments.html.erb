@@ -1,20 +1,16 @@
-<%# Admin-Plugin-Einstellungen für redmine_default_private_comments %>
+<%# Einstellungen von redmine_default_private_comments; den Rahmen (div.box.tabular.settings) und den Knopf liefert der Kern (settings/plugin.html.erb). %>
 <p>
-  <label for="settings_enabled">Plugin aktivieren</label><br/>
-  <%= hidden_field_tag 'settings[enabled]', '0' %>
+  <label for="settings_enabled"><%= l(:label_default_private_comments_enabled) %></label>
+  <%= hidden_field_tag 'settings[enabled]', '0', id: nil %>
   <%= check_box_tag 'settings[enabled]', '1', settings['enabled'].to_s != '0' %>
-  <br/>
-  <small>
-    Wenn aktiviert, ist das Plugin aktiv (in jedem Projekt)
-  </small>
+  <em class="info"><%= l(:text_default_private_comments_enabled_info,
+                         field: l(:field_private_notes), permission: l(:permission_set_notes_private)) %></em>
 </p>
 
 <p>
-  <label for="settings_project_based">Projektbasierte Aktivierung</label><br/>
-  <%= hidden_field_tag 'settings[project_based]', '0' %>
+  <label for="settings_project_based"><%= l(:label_default_private_comments_project_based) %></label>
+  <%= hidden_field_tag 'settings[project_based]', '0', id: nil %>
   <%= check_box_tag 'settings[project_based]', '1', settings['project_based'].to_s == '1' %>
-  <br/>
-  <small>
-    Wenn aktiviert, greift das Plugin nur in Projekten mit aktiviertem Projektmodul „Default Private Comments“ (Projekt → Einstellungen → Module). Nur aktiv wenn das Plugin aktiviert ist
-  </small>
+  <em class="info"><%= l(:text_default_private_comments_project_based_info,
+                         enabled: l(:label_default_private_comments_enabled)) %></em>
 </p>

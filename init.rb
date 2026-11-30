@@ -14,7 +14,9 @@ RedmineDefaultPrivateComments::Patches.apply
 Redmine::Plugin.register :redmine_default_private_comments do
   name 'Redmine Default Private Comments'
   author 'Leander Kretschmer'
-  description 'Aktiviert die Checkbox „Privater Kommentar“ standardmäßig, wenn der Nutzer berechtigt ist.'
+  # Der Kern gibt description als feste Zeichenkette aus (admin/plugins.html.erb); eine Lokalisierung ist
+  # dort nicht vorgesehen, daher ein kurzer englischer Text (Befund Q06).
+  description 'Pre-checks the "Private notes" checkbox by default for users who may set notes as private.'
   version RedmineDefaultPrivateComments::VERSION
   url 'https://github.com/ccredmine/default_private_comments'
   author_url 'https://github.com/leanderkretschmer'

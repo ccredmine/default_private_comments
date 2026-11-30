@@ -1,3 +1,7 @@
 de:
   project_module_default_private_comments: "Default Private Comments"
   permission_use_default_private_comments: "Default Private Comments verwenden"
+  label_default_private_comments_enabled: "Plugin aktivieren"
+  text_default_private_comments_enabled_info: "Hakt im Notizfeld die Option „%{field}“ vorab an: im Notizfeld der Ticketseite, im Bearbeiten-Formular und in der Sammelbearbeitung sowie serverseitig für REST-API, E-Mail-Import und automatisch geschlossene Duplikate. Gilt nur für Nutzer mit dem Recht „%{permission}“; eine ausdrückliche Abwahl des Hakens bleibt erhalten."
+  label_default_private_comments_project_based: "Projektbasierte Aktivierung"
+  text_default_private_comments_project_based_info: "Wenn aktiviert, greift die Vorbelegung nur in Projekten mit aktiviertem Projektmodul „Default Private Comments“ und nur, solange „%{enabled}“ angehakt ist. Bei projektbasierter Aktivierung erhalten nur neu angelegte Projekte das Projektmodul „Default Private Comments“ automatisch (abwählbar beim Anlegen). Bestehende Projekte ohne Modul werden nicht verändert und haben danach keine Vorbelegung; dort muss das Modul unter Projekt → Einstellungen → Module aktiviert werden."

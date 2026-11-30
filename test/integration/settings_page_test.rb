@@ -5,7 +5,8 @@ require File.expand_path('../test_helper', __dir__)
 # F03/F04: Einstellungsseite des Plugins (GET/POST /settings/plugin/redmine_default_private_comments).
 # Rollen der Kern-Fixtures: admin (Id 1, Passwort der Fixtures) ist Administrator; jsmith (Id 2) ist Nutzer
 # ohne Administratorrecht (Kern: SettingsController hat `require_admin`).
-# Alles IST-Verhalten; Q06 (doppelte IDs, feste deutsche Texte) und Q15 (Hinweistexte) sind vermerkt.
+# Q06 (doppelte IDs, feste deutsche Texte, Markup) und Q15 (Hinweistexte) sind behoben; die Tests dazu tragen
+# 'behoben' im Namen.
 class SettingsPageTest < Redmine::IntegrationTest
   include DefaultPrivateCommentsTestHelper
 
@@ -47,41 +48,122 @@ class SettingsPageTest < Redmine::IntegrationTest
     assert_select 'input[type=submit][value=?]', 'Apply'
   end
 
-  test 'F03 Q06 feste deutsche Texte, unabhängig von der Sprache des Administrators' do
-    # Ist-Verhalten, Befund Q06: kein i18n, die Texte stehen fest im Partial
+  GERMAN_WORDS = /Plugin aktivieren|Projektbasierte|Wenn aktiviert|Hakt |Notizfeld|Projektmodul|Sammelbearbeitung|Bearbeiten-Formular|Duplikate|Recht „|angehakt|Bestehende Projekte/
+
+  def settings_text
+    css_select('div#settings').map(&:text).join(' ').squish
+  end
+
+  test 'F03 Q06 behoben: Texte kommen aus der Locale und folgen der Sprache des Administrators (de)' do
+    User.find(1).update_column(:language, 'de')
+    log_user('admin', 'admin')
+    get PATH
+    assert_response :success
+    assert_select 'label[for=settings_enabled]', text: 'Plugin aktivieren'
+    assert_select 'label[for=settings_project_based]', text: 'Projektbasierte Aktivierung'
+    assert_select 'input[type=submit][value=?]', 'Anwenden'
+    assert_not_includes response.body, 'translation missing'
+    assert_not_includes response.body, 'Enable plugin'
+    assert_not_includes settings_text, 'Pre-checks'
+  end
+
+  test 'F03 Q06 behoben: Texte kommen aus der Locale und folgen der Sprache des Administrators (en), kein deutsches Wort' do
     User.find(1).update_column(:language, 'en')
     log_user('admin', 'admin')
     get PATH
-    assert_select 'label[for=settings_enabled]', text: 'Plugin aktivieren'
-    assert_select 'label[for=settings_project_based]', text: 'Projektbasierte Aktivierung'
-    assert_includes response.body, 'Wenn aktiviert, ist das Plugin aktiv (in jedem Projekt)'
-    assert_includes response.body, 'Projektmodul „Default Private Comments“'
+    assert_response :success
+    assert_select 'label[for=settings_enabled]', text: 'Enable plugin'
+    assert_select 'label[for=settings_project_based]', text: 'Project-based activation'
+    assert_not_includes response.body, 'translation missing'
+    assert_no_match GERMAN_WORDS, settings_text
   end
 
-  test 'F03 Q06 Q15 Hinweistexte: der erste wiederholt die Beschriftung, der zweite endet ohne Satzzeichen' do
-    # Ist-Verhalten, Befund Q15
+  test 'F03 F04 Q06 behoben: auch nach dem Speichern ist die Seite in de und en vollständig lokalisiert' do
     log_user('admin', 'admin')
-    get PATH
-    smalls = css_select('small').map { |e| e.text.squish }
-    assert_equal 2, smalls.size
-    assert_equal 'Wenn aktiviert, ist das Plugin aktiv (in jedem Projekt)', smalls[0]
-    assert smalls[1].end_with?('Nur aktiv wenn das Plugin aktiviert ist')
-    assert_not smalls[1].end_with?('.')
+    { 'de' => 'Erfolgreich aktualisiert', 'en' => 'Successful update' }.each do |lang, flash|
+      User.find(1).update_column(:language, lang)
+      post PATH, params: { settings: { enabled: '1', project_based: '1' } }
+      assert_redirected_to PATH
+      follow_redirect!
+      assert_response :success
+      assert_select 'div#flash_notice', text: /#{flash}/
+      assert_not_includes response.body, 'translation missing'
+      assert_select 'input[type=checkbox][name=?][checked]', 'settings[project_based]', 1
+      assert_no_match GERMAN_WORDS, settings_text if lang == 'en'
+      assert_equal 2, css_select('div#settings em.info').size
+    end
   end
 
-  test 'F03 Q06 doppelte IDs: Hidden-Feld und Checkbox tragen settings_enabled bzw. settings_project_based' do
-    # Ist-Verhalten, Befund Q06: hidden_field_tag ohne id: nil
+  test 'F03 Q15 behoben: erster Hinweis erklärt die Wirkung, zweiter ist ein vollständiger Text mit Satzzeichen (de)' do
+    User.find(1).update_column(:language, 'de')
     log_user('admin', 'admin')
     get PATH
-    assert_select 'input#settings_enabled', 2
-    assert_select 'input#settings_project_based', 2
-    assert_select 'input#settings_enabled[type=hidden][value=?]', '0', 1
+    assert_select 'small', 0
+    infos = css_select('div#settings em.info').map { |e| e.text.squish }
+    assert_equal 2, infos.size
+    assert_includes infos[0], 'Hakt im Notizfeld die Option „Privater Kommentar“ vorab an'
+    assert_includes infos[0], 'Sammelbearbeitung'
+    assert_includes infos[0], 'REST-API, E-Mail-Import und automatisch geschlossene Duplikate'
+    assert_includes infos[0], 'Recht „Kommentar als privat markieren“'
+    assert infos[0].end_with?('.')
+    assert_not_equal 'Wenn aktiviert, ist das Plugin aktiv (in jedem Projekt)', infos[0]
+    assert infos[1].end_with?('.')
+    assert_includes infos[1], 'nur, solange „Plugin aktivieren“ angehakt ist.'
+  end
+
+  test 'F03 Q04 Q15 behoben: der zweite Hinweis nennt die Folge für neue und bestehende Projekte (de und en)' do
+    log_user('admin', 'admin')
+    de = 'Bei projektbasierter Aktivierung erhalten nur neu angelegte Projekte das Projektmodul „Default Private Comments“ ' \
+         'automatisch (abwählbar beim Anlegen). Bestehende Projekte ohne Modul werden nicht verändert und haben danach ' \
+         'keine Vorbelegung; dort muss das Modul unter Projekt → Einstellungen → Module aktiviert werden.'
+    en = 'With project-based activation, only newly created projects get the project module “Default Private Comments” ' \
+         'automatically (it can be deselected when creating the project). Existing projects without the module are not ' \
+         'changed and will have no default afterwards; there the module must be enabled under Project → Settings → Modules.'
+    { 'de' => de, 'en' => en }.each do |lang, sentence|
+      User.find(1).update_column(:language, lang)
+      get PATH
+      assert_includes css_select('div#settings em.info')[1].text.squish, sentence
+    end
+  end
+
+  test 'F03 Q15 behoben: englischer Hinweis zur Wirkung nennt die Kern-Bezeichnungen der Option und des Rechts' do
+    User.find(1).update_column(:language, 'en')
+    log_user('admin', 'admin')
+    get PATH
+    info = css_select('div#settings em.info').first.text.squish
+    assert_includes info, 'Pre-checks the option “Private notes” in the notes field'
+    assert_includes info, 'permission “Set notes as private”'
+    assert_includes info, 'REST API, mail import and automatically closed duplicates'
+  end
+
+  test 'F03 Q06 behoben: keine doppelten IDs, das Hidden-Feld trägt keine ID, das Label zeigt auf die Checkbox' do
+    log_user('admin', 'admin')
+    get PATH
+    assert_select 'input#settings_enabled', 1
+    assert_select 'input#settings_project_based', 1
     assert_select 'input#settings_enabled[type=checkbox]', 1
-    assert_select 'input#settings_project_based[type=hidden][value=?]', '0', 1
     assert_select 'input#settings_project_based[type=checkbox]', 1
-    # das Label zeigt auf die ID, die zweimal vorkommt
+    assert_select 'input[type=hidden][name=?][value=?]:not([id])', 'settings[enabled]', '0', 1
+    assert_select 'input[type=hidden][name=?][value=?]:not([id])', 'settings[project_based]', '0', 1
     assert_select 'label[for=settings_enabled]', 1
     assert_select 'label[for=settings_project_based]', 1
+    ids = css_select('div#settings [id]').map { |e| e['id'] }
+    assert_equal ids.uniq, ids, 'doppelte IDs auf der Einstellungsseite'
+  end
+
+  test 'F03 Q06 behoben: Markup nach Kernmuster, ein Rahmen box tabular settings mit je einem p, label, Feld und em.info' do
+    log_user('admin', 'admin')
+    get PATH
+    assert_select 'div#settings div.box', 1
+    assert_select 'div#settings div.box.tabular.settings > p', 2
+    assert_select 'div#settings div.box.tabular.settings > p' do |paragraphs|
+      paragraphs.each do |p|
+        assert_select p, 'label[for]', 1
+        assert_select p, 'input[type=checkbox]', 1
+        assert_select p, 'em.info', 1
+        assert_select p, 'br', 0
+      end
+    end
   end
 
   test 'F03 gespeicherte Werte statt der Vorgabe: enabled=0 nicht angehakt, project_based=1 angehakt' do
