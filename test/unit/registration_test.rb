@@ -92,35 +92,33 @@ class RegistrationTest < ActiveSupport::TestCase
     assert RedmineDefaultPrivateComments::Settings::DEFAULTS.frozen?
   end
 
-  test 'F02 F16: IssuePatch.prepended hat den Callback after_initialize :set_private_notes_default an Issue registriert' do
+  # ---------------------------------------------------------------- F16 kein Callback mehr
+
+  test 'F02 F16 Q09 behoben: IssuePatch hat keinen after_initialize-Callback mehr an Issue' do
+    # Befund Q09 behoben: der wirkungslose Callback set_private_notes_default ist entfernt
     callbacks = Issue._initialize_callbacks.map(&:filter)
-    assert_includes callbacks, :set_private_notes_default
+    assert_not_includes callbacks, :set_private_notes_default
+    assert_not_includes RedmineDefaultPrivateComments::Patches::IssuePatch.singleton_methods, :prepended
   end
 
-  # ---------------------------------------------------------------- F16 Callback ohne Wirkung
-
-  test 'F16 Q09: Issue hat kein user, Issue.new.private_notes ist nil, der Callback ändert nichts' do
-    # IST-Verhalten, soll später geändert werden (Q09: toter Code, wird entfernt)
-    assert_not Issue.new.respond_to?(:user), 'Issue besitzt kein #user, die Bedingung im Callback ist nie wahr'
-    assert_respond_to Issue.new, :set_private_notes_default
+  test 'F16 Q09 behoben: Issue hat keine Methode set_private_notes_default, neue Tickets haben keine Vorbelegung' do
+    assert_not Issue.new.respond_to?(:set_private_notes_default, true)
+    assert_not Issue.new.respond_to?(:user), 'Issue besitzt weiterhin kein #user (Kern)'
 
     User.current = dpc_manager
     issue = Issue.new(project: dpc_project)
     assert issue.new_record?
     assert_nil issue.private_notes, 'neues Ticket hat kein Journal, private_notes delegiert ins Leere'
     assert_nil issue.current_journal
-    assert_nil issue.set_private_notes_default, 'Rückgabe nil: nichts gesetzt, super ist ein No-op'
-    assert_nil issue.private_notes
   end
 
-  test 'F16 Q09: auch ein Ticket mit Journal (Kopie) bekommt über den Callback keinen privaten Standard' do
-    # IST-Verhalten, soll später geändert werden
+  test 'F16 Q09 behoben: auch ein Ticket mit Journal (Kopie) bekommt beim Anlegen keinen privaten Standard' do
     User.current = dpc_manager
     copy = Issue.new
     copy.init_journal(dpc_manager)
     copy.project = dpc_project
-    copy.send(:set_private_notes_default)
     assert_equal false, copy.private_notes, 'Journal-Vorgabe der Spalte, nicht vom Plugin gesetzt'
+    assert_nil copy.instance_variable_get(:@private_notes_assigned)
   end
 
   # ---------------------------------------------------------------- F24 JournalPatch
