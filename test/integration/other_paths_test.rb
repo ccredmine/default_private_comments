@@ -19,29 +19,77 @@ class OtherPathsTest < Redmine::IntegrationTest
 
   # ---------------------------------------------------------------- F17 Sammelbearbeitung
 
-  test 'F17 Q01 GET /issues/bulk_edit: Haken "Private notes" vorhanden, aber nie angehakt (Plugin an)' do
+  # Versteckter Wert 0 vor dem Haken: genau ein Feld mit Wert 0 und der Haken, in dieser Reihenfolge
+  def assert_bulk_hidden_zero(present)
+    assert_select 'input[type=hidden][name=?][value=?]', 'issue[private_notes]', '0', (present ? 1 : 0)
+  end
+
+  test 'F17 Q01 behoben: GET /issues/bulk_edit: Haken "Private notes" angehakt, mit versteckter 0 davor (Plugin an)' do
     log_user('jsmith', 'jsmith')
     get '/issues/bulk_edit', params: { ids: [1, 2] }
     assert_response :success
-    assert_select 'input#issue_private_notes[type=checkbox][name=?]', 'issue[private_notes]', 1
-    assert_select 'input#issue_private_notes[checked]', 0
+    assert_select 'input#issue_private_notes[type=checkbox][name=?][checked]', 'issue[private_notes]', 1
+    assert_bulk_hidden_zero true
     assert_select 'textarea#notes', 1
+    # Reihenfolge: der versteckte Wert steht vor dem Haken, damit der Haken (1) den Wert 0 überstimmt
+    html = response.body
+    assert_operator html.index('type="hidden" name="issue[private_notes]"') || html.index('name="issue[private_notes]" type="hidden"'),
+                    :<, html.index('id="issue_private_notes"')
   end
 
-  test 'F17 Q01 POST /issues/bulk_edit: ebenfalls nie angehakt' do
+  test 'F17 Q01 behoben: POST /issues/bulk_edit ebenfalls angehakt' do
     log_user('jsmith', 'jsmith')
     post '/issues/bulk_edit', params: { ids: [1, 2] }
     assert_response :success
-    assert_select 'input#issue_private_notes', 1
-    assert_select 'input#issue_private_notes[checked]', 0
+    assert_select 'input#issue_private_notes[checked]', 1
+    assert_bulk_hidden_zero true
   end
 
-  test 'F17 Sammelbearbeitung mit Plugin aus: gleiches Ergebnis (Haken vorhanden, nicht angehakt)' do
+  test 'F17 Sammelbearbeitung mit Plugin aus: Kern-Markup (Haken vorhanden, nicht angehakt, kein versteckter Wert)' do
     dpc_settings(enabled: '0')
     log_user('jsmith', 'jsmith')
     get '/issues/bulk_edit', params: { ids: [1, 2] }
     assert_select 'input#issue_private_notes', 1
     assert_select 'input#issue_private_notes[checked]', 0
+    assert_bulk_hidden_zero false
+  end
+
+  test 'F17 Sammelbearbeitung bei project_based=1: ohne Projektmodul Kern-Markup, mit Modul angehakt' do
+    dpc_settings(enabled: '1', project_based: '1')
+    log_user('jsmith', 'jsmith')
+    get '/issues/bulk_edit', params: { ids: [1, 2] }
+    assert_select 'input#issue_private_notes', 1
+    assert_select 'input#issue_private_notes[checked]', 0
+    assert_bulk_hidden_zero false
+    dpc_enable_module
+    get '/issues/bulk_edit', params: { ids: [1, 2] }
+    assert_select 'input#issue_private_notes[checked]', 1
+    assert_bulk_hidden_zero true
+  end
+
+  test 'F17 Sammelbearbeitung über Projekte mit und ohne Vorbelegung: nicht angehakt, aber versteckte 0 (Anzeige = Speicherung)' do
+    dpc_settings(enabled: '1', project_based: '1')
+    dpc_enable_module(dpc_project)
+    other_issue = Issue.where(project_id: 5).first
+    assert_not_nil other_issue
+    member = Member.find_by!(project_id: 5, user_id: dpc_manager.id)
+    member.roles << Role.find(1) unless member.roles.include?(Role.find(1))
+    log_user('jsmith', 'jsmith')
+    get '/issues/bulk_edit', params: { ids: [1, other_issue.id] }
+    assert_response :success
+    assert_select 'input#issue_private_notes', 1
+    assert_select 'input#issue_private_notes[checked]', 0
+    assert_bulk_hidden_zero true
+  end
+
+  test 'F17 Q01 Formular-Ablauf: abgewählter Haken sendet nur die 0 und macht die Notiz öffentlich, angehakter bleibt privat' do
+    log_user('jsmith', 'jsmith')
+    form = { 'Content-Type' => 'application/x-www-form-urlencoded' }
+    post '/issues/bulk_update', params: 'ids[]=1&ids[]=2&issue[notes]=Abgew%C3%A4hlt&issue[private_notes]=0', headers: form
+    [1, 2].each { |id| assert_equal false, journals_of(id).last.private_notes }
+    # wie der Browser bei angehaktem Haken: erst 0 (versteckt), dann 1 (Haken); der letzte Wert gilt
+    post '/issues/bulk_update', params: 'ids[]=1&ids[]=2&issue[notes]=Angehakt&issue[private_notes]=0&issue[private_notes]=1', headers: form
+    [1, 2].each { |id| assert_equal true, journals_of(id).last.private_notes }
   end
 
   test 'F17 Sammelbearbeitung ohne Recht set_notes_private (Developer): kein Haken' do
