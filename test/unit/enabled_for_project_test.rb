@@ -4,7 +4,7 @@ require File.expand_path('../test_helper', __dir__)
 
 # F05: Entscheidungsregel RedmineDefaultPrivateComments.enabled_for_project?(project)
 #   aktiv  <=>  enabled != '0'  UND  (project_based != '1' ODER Projekt hat das Modul)
-# Alles IST-Verhalten; Q04 (Fail-open bei project_based) ist in den entsprechenden Tests vermerkt.
+# Q04 (Fail-open bei project_based) ist für neue Projekte behoben (project_patch_test.rb); die Regel selbst bleibt.
 class EnabledForProjectTest < ActiveSupport::TestCase
   include DefaultPrivateCommentsTestHelper
 
@@ -55,8 +55,9 @@ class EnabledForProjectTest < ActiveSupport::TestCase
 
   # ---------------------------------------------------------------- Schlüssel project_based
 
-  test 'F05 Q04 project_based=1 ohne Projektmodul: aus (Fail-open: bisher aktive Projekte verlieren die Vorbelegung)' do
-    # IST-Verhalten, soll später geändert werden (Q04)
+  test 'F05 Q04 project_based=1 ohne Projektmodul: aus (bestehende Projekte ohne Modul bleiben bewusst unverändert)' do
+    # Befund Q04 behoben für NEUE Projekte (ProjectPatch, siehe project_patch_test.rb): sie erhalten das Modul.
+    # Bestehende Projekte ohne Modul werden nicht migriert; "Modul an = Vorbelegung an" gilt unverändert.
     dpc_settings(enabled: '1', project_based: '1')
     assert_not dpc_project.module_enabled?(MODULE_NAME)
     assert_not enabled?

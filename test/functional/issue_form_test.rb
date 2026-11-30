@@ -149,14 +149,29 @@ class IssueFormTest < Redmine::ControllerTest
     assert_private_notes_checkbox false
   end
 
-  test 'F11 Q04 project_based=1 ohne Projektmodul: kein Haken (Fail-open)' do
-    # Ist-Verhalten, Befund Q04: Umschalten auf projektbasiert schaltet alle Projekte ohne Modul ab
+  test 'F11 Q04 project_based=1, bestehendes Projekt ohne Projektmodul: kein Haken (bewusst unverändert)' do
+    # Befund Q04 behoben für neue Projekte (sie erhalten das Modul, nächster Test). Ein bestehendes Projekt
+    # ohne Modul wird nicht migriert: das Umschalten auf projektbasiert schaltet es weiterhin ab.
     dpc_settings(enabled: '1', project_based: '1')
+    assert_not dpc_project.module_enabled?(MODULE_NAME)
     as 2
     get :show, params: { id: 1 }
     assert_private_notes_checkbox false
     get :edit, params: { id: 1 }
     assert_private_notes_checkbox false
+  end
+
+  test 'F11 Q04 behoben: project_based=1, NEU angelegtes Projekt hat das Modul, Haken ist angehakt' do
+    dpc_settings(enabled: '1', project_based: '1')
+    project = Project.create!(name: 'dpc Q04', identifier: 'dpc-q04')
+    assert project.module_enabled?(MODULE_NAME)
+    project.enable_module!(:issue_tracking)
+    Member.create!(project: project, user: User.find(2), roles: [Role.find(1)])
+    issue = Issue.create!(project: project, tracker: project.trackers.first, author: User.find(2), subject: 'dpc Q04 Ticket')
+    as 2
+    get :show, params: { id: issue.id }
+    assert_response :success
+    assert_private_notes_checkbox true
   end
 
   test 'F11 project_based=1 mit Projektmodul: Haken angehakt' do

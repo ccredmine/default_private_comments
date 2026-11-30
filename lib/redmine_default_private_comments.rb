@@ -5,14 +5,29 @@
 module RedmineDefaultPrivateComments
   VERSION = '0.3.0'
 
+  # Plugin global eingeschaltet? Ein fehlender Schlüssel zählt als an, nur '0' schaltet aus.
+  def self.globally_enabled?
+    Settings['enabled'].to_s != '0'
+  end
+
+  # Projektbasierte Aktivierung (Einstellung project_based, nur der Wert '1' zählt).
+  def self.project_based?
+    Settings['project_based'].to_s == '1'
+  end
+
   # Globale/projektbezogene Aktivierungslogik
   def self.enabled_for_project?(project)
-    globally_enabled = Settings['enabled'].to_s != '0'
-    require_project_module = Settings['project_based'].to_s == '1'
     project_enabled = true
-    if require_project_module
+    if project_based?
       project_enabled = !project.nil? && project.module_enabled?(:default_private_comments)
     end
-    globally_enabled && project_enabled
+    globally_enabled? && project_enabled
+  end
+
+  # Erhalten neue Projekte das Projektmodul von sich aus? Ja, solange das Plugin global an ist und
+  # project_based=1 gilt (Befund Q04): sonst startete jedes neue Projekt ohne Vorbelegung. Bestehende
+  # Projekte werden nicht verändert.
+  def self.module_default_for_new_projects?
+    globally_enabled? && project_based?
   end
 end

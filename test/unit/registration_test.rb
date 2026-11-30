@@ -47,7 +47,8 @@ class RegistrationTest < ActiveSupport::TestCase
 
   # ---------------------------------------------------------------- F02 Patches und Listener
 
-  test 'F02 Patch-Module sind per prepend an Issue, Journal und LabelledFormBuilder gehängt' do
+  test 'F02 Patch-Module sind per prepend an Issue, Journal, Project und LabelledFormBuilder gehängt' do
+    assert_includes Project.ancestors, RedmineDefaultPrivateComments::Patches::ProjectPatch
     assert_includes Issue.ancestors, RedmineDefaultPrivateComments::Patches::IssuePatch
     assert_includes Journal.ancestors, RedmineDefaultPrivateComments::Patches::JournalPatch
     assert_includes Redmine::Views::LabelledFormBuilder.ancestors, RedmineDefaultPrivateComments::Patches::LabelledFormBuilderPatch
@@ -64,11 +65,12 @@ class RegistrationTest < ActiveSupport::TestCase
     assert_not_includes Redmine::Hook.listeners.map { |l| l.class.name }, 'RedmineDefaultPrivateCommentsHook'
     assert_respond_to RedmineDefaultPrivateComments::Patches, :apply
     patches = [RedmineDefaultPrivateComments::Patches::IssuePatch, RedmineDefaultPrivateComments::Patches::JournalPatch,
-               RedmineDefaultPrivateComments::Patches::LabelledFormBuilderPatch]
-    before = [Issue, Journal, Redmine::Views::LabelledFormBuilder].map { |k| k.ancestors.dup }
+               RedmineDefaultPrivateComments::Patches::LabelledFormBuilderPatch, RedmineDefaultPrivateComments::Patches::ProjectPatch]
+    targets = [Issue, Journal, Project, Redmine::Views::LabelledFormBuilder]
+    before = targets.map { |k| k.ancestors.dup }
     2.times { RedmineDefaultPrivateComments::Patches.apply }
-    assert_equal before, [Issue, Journal, Redmine::Views::LabelledFormBuilder].map(&:ancestors)
-    patches.each { |patch| assert_equal 1, [Issue, Journal, Redmine::Views::LabelledFormBuilder].sum { |k| k.ancestors.count(patch) } }
+    assert_equal before, targets.map(&:ancestors)
+    patches.each { |patch| assert_equal 1, targets.sum { |k| k.ancestors.count(patch) } }
   end
 
   test 'F01 Q05 Struktur: VERSION in lib/, init.rb nur Registrierung ohne eigene Module, Patches nur in lib/' do
@@ -177,7 +179,9 @@ class RegistrationTest < ActiveSupport::TestCase
 
   # ---------------------------------------------------------------- F06/F07 Modul und Recht in der Zugriffssteuerung
 
-  test 'F06 Projektmodul default_private_comments ist verfügbar, aber kein Standardmodul' do
+  test 'F06 Q04 Projektmodul default_private_comments ist verfügbar, aber kein Standardmodul des Kerns' do
+    # Neue Projekte erhalten es bei project_based=1 trotzdem (ProjectPatch, project_patch_test.rb); die Kern-Einstellung
+    # default_projects_modules bleibt unverändert.
     assert_includes Redmine::AccessControl.available_project_modules, MODULE_NAME
     assert_not_includes Setting.default_projects_modules, 'default_private_comments'
     assert_not_includes Project.new.enabled_module_names, 'default_private_comments'

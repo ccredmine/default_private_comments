@@ -7,6 +7,7 @@ module RedmineDefaultPrivateComments
     def self.apply
       prepend_once(Issue, Patches::IssuePatch) if defined?(Issue)
       prepend_once(Journal, Patches::JournalPatch) if defined?(Journal)
+      prepend_once(Project, Patches::ProjectPatch) if defined?(Project)
       prepend_once(Redmine::Views::LabelledFormBuilder, Patches::LabelledFormBuilderPatch)
     end
 
