@@ -3,7 +3,7 @@
 # Namensraum des Plugins redmine_default_private_comments.
 # Alles Weitere (Settings, Patches) lädt Zeitwerk aus lib/redmine_default_private_comments/.
 module RedmineDefaultPrivateComments
-  VERSION = '0.6.0'
+  VERSION = '0.7.0'
 
   # Plugin global eingeschaltet? Ein fehlender Schlüssel zählt als an, nur '0' schaltet aus.
   def self.globally_enabled?
@@ -28,10 +28,17 @@ module RedmineDefaultPrivateComments
     globally_enabled? && project_enabled
   end
 
-  # Erhalten neue Projekte das Projektmodul von sich aus? Ja, solange das Plugin global an ist und
-  # project_based=1 gilt (Befund Q04): sonst startete jedes neue Projekt ohne Vorbelegung. Bestehende
-  # Projekte werden nicht verändert.
+  # Soll jedes neue Projekt das Projektmodul selbsttätig erhalten (Befund Q04)? Nur der Wert '1' schaltet ein;
+  # ein fehlender Schlüssel (Bestandsinstallation) und jeder andere Wert heißt aus (Verhalten des Altstands 0.3.0).
+  def self.module_for_new_projects?
+    Settings['module_for_new_projects'].to_s == '1'
+  end
+
+  # Erhalten neue Projekte das Projektmodul von sich aus? Nur wenn die Einstellung module_for_new_projects
+  # eingeschaltet ist (Vorgabe aus: wer "nur in ausgewählten Projekten" eingerichtet hat, bekommt die Vorbelegung
+  # nicht in jedem neuen Projekt), das Plugin global an ist und project_based=1 gilt. Bestehende Projekte werden
+  # nicht verändert.
   def self.module_default_for_new_projects?
-    globally_enabled? && project_based?
+    module_for_new_projects? && globally_enabled? && project_based?
   end
 end

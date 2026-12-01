@@ -43,15 +43,17 @@ module DefaultPrivateCommentsTestHelper
     Setting.plugin_redmine_default_private_comments = hash
   end
 
-  # Speichert alle drei Schlüssel. server_side ('apply_default_server_side', Befund Q01) ist hier eingeschaltet,
-  # weil die meisten Tests die serverseitige Vorbelegung prüfen; der Auslieferungszustand und "aus" stehen
-  # in den Tests mit "Q01 Einstellung aus" (server_side: '0' oder dpc_clear_settings).
-  def dpc_settings(enabled: '1', project_based: '0', server_side: '1')
-    dpc_store('enabled' => enabled, 'project_based' => project_based, 'apply_default_server_side' => server_side)
+  # Speichert alle vier Schlüssel. server_side ('apply_default_server_side', Befund Q01) und new_project_module
+  # ('module_for_new_projects', Befund Q04) sind hier eingeschaltet, weil die meisten Tests diese Wege prüfen; der
+  # Auslieferungszustand und "aus" stehen in den Tests mit "Q01 Einstellung aus" bzw. "Q04 Vorgabe aus"
+  # (server_side: '0', new_project_module: '0' oder dpc_clear_settings).
+  def dpc_settings(enabled: '1', project_based: '0', server_side: '1', new_project_module: '1')
+    dpc_store('enabled' => enabled, 'project_based' => project_based, 'apply_default_server_side' => server_side,
+              'module_for_new_projects' => new_project_module)
   end
 
   # Zurück in den Auslieferungszustand: nichts gespeichert, es gilt die Vorgabe aus init.rb
-  # ({'enabled'=>'1','project_based'=>'0','apply_default_server_side'=>'0'}).
+  # ({'enabled'=>'1','project_based'=>'0','apply_default_server_side'=>'0','module_for_new_projects'=>'0'}).
   def dpc_clear_settings
     Setting.where(name: SETTING_NAME).delete_all
     Setting.clear_cache

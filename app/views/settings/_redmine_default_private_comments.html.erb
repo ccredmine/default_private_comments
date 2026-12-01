@@ -13,7 +13,17 @@
   <%= hidden_field_tag 'settings[project_based]', '0', id: nil %>
   <%= check_box_tag 'settings[project_based]', '1', settings['project_based'].to_s == '1' %>
   <em class="info"><%= l(:text_default_private_comments_project_based_info,
-                         enabled: l(:label_default_private_comments_enabled)) %></em>
+                         enabled: l(:label_default_private_comments_enabled),
+                         new_projects: l(:label_default_private_comments_module_for_new_projects)) %></em>
+</p>
+
+<p>
+  <label for="settings_module_for_new_projects"><%= l(:label_default_private_comments_module_for_new_projects) %></label>
+  <%= hidden_field_tag 'settings[module_for_new_projects]', '0', id: nil %>
+  <%= check_box_tag 'settings[module_for_new_projects]', '1', settings['module_for_new_projects'].to_s == '1' %>
+  <em class="info"><%= l(:text_default_private_comments_module_for_new_projects_info,
+                         project_based: l(:label_default_private_comments_project_based),
+                         module: l(:project_module_default_private_comments)) %></em>
 </p>
 
 <p>

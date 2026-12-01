@@ -37,7 +37,7 @@ Die Anbindung an die Basis ist der letzte Commit (`git revert`); danach läuft d
 - Nur mit der Einstellung `apply_default_server_side` = `1` (Standard `0`, aus) wirkt die Vorbelegung auch serverseitig: Notizen über die REST-API, den E-Mail-Import, die Sammelbearbeitung und an automatisch geschlossenen Duplikaten werden privat, wenn der Autor das Recht hat und `private_notes` nicht ausdrücklich mitgesendet wurde (auch „0“ gilt als ausdrücklich). Auch ein Aufruf des Formulars ganz ohne den Parameter `private_notes` gehört dazu. In der Sammelbearbeitung ist der Haken dann vorangehakt, wenn die Vorbelegung in allen gewählten Projekten gilt.
 - Ohne diese Einstellung (Standard und fehlender Schlüssel) arbeitet das Plugin auf allen anderen Wegen wie der Kern: Notizen über REST-API, E-Mail-Import, Sammelbearbeitung ohne Angabe und beim Schließen von Duplikaten bleiben öffentlich, in der Sammelbearbeitung ist der Haken nicht vorangehakt.
 - Die Vorbelegung gilt global oder nur in Projekten, in denen das Projektmodul „Default Private Comments“ aktiv ist.
-- Bei projektbasierter Aktivierung erhalten neu angelegte Projekte das Modul automatisch (nicht, wenn beim Anlegen Module ausdrücklich gewählt werden, und nicht beim Kopieren).
+- Bei projektbasierter Aktivierung hat ein neu angelegtes Projekt das Projektmodul nicht; es wird je Projekt von Hand eingeschaltet (Verhalten von 0.3.0). Nur mit der Einstellung `module_for_new_projects` = `1` erhalten neue Projekte das Modul automatisch (nicht, wenn beim Anlegen Module ausdrücklich gewählt werden, und nicht beim Kopieren).
 - Die Notiz „Applied in changeset …“ aus Commit-Referenzen bleibt öffentlich.
 - Redmines Beschriftungen anderer Kontrollkästchen bleiben unverändert.
 
@@ -58,7 +58,8 @@ Administration → Plugins → Redmine Default Private Comments → Konfiguriere
 | Schlüssel | Standard | Bedeutung |
 |---|---|---|
 | `enabled` | `1` (an) | Vorbelegung global an- oder abschalten. Nur der Wert `0` schaltet aus. |
-| `project_based` | `0` (aus) | Wenn `1`: Die Vorbelegung gilt nur in Projekten mit aktivem Projektmodul „Default Private Comments“ und nur, solange `enabled` an ist. Neu angelegte Projekte erhalten das Modul automatisch; Bestandsprojekte nicht. |
+| `project_based` | `0` (aus) | Wenn `1`: Die Vorbelegung gilt nur in Projekten mit aktivem Projektmodul „Default Private Comments“ und nur, solange `enabled` an ist. Das Modul wird je Projekt von Hand eingeschaltet; neue Projekte erhalten es nur mit `module_for_new_projects`. |
+| `module_for_new_projects` | `0` (aus) | Wenn `1`: Bei `project_based` = `1` erhält jedes neu angelegte Projekt das Projektmodul „Default Private Comments“ automatisch (abwählbar beim Anlegen; nicht beim Kopieren), die Vorbelegung gilt dann in jedem neuen Projekt, nicht nur in ausgewählten. Bestandsprojekte bleiben unverändert. Nur der Wert `1` schaltet ein; ein fehlender Schlüssel (Bestandsinstallation) und jeder andere Wert heißt aus. |
 | `apply_default_server_side` | `0` (aus) | Wenn `1`: Die Vorbelegung „privat“ gilt auch serverseitig (REST-API, E-Mail-Import, Sammelbearbeitung ohne Angabe, Formular ohne Parameter, Schließen von Duplikaten), nur für Benutzer mit dem Recht „Kommentar als privat markieren“ und nur, solange `enabled` an ist (und bei `project_based` im Projekt mit Modul). Nur der Wert `1` schaltet ein; ein fehlender Schlüssel (Bestandsinstallation) und jeder andere Wert heißt aus. |
 
 Warnung zu `apply_default_server_side`: Andere Plugins (z. B. zur Fristüberwachung oder für Benachrichtigungen) sehen eine private Notiz als privat; Benachrichtigungen an Benutzer ohne das Recht „Private Kommentare sehen“ entfallen. Wer die Einstellung einschaltet, sollte prüfen, ob solche Plugins davon abhängen, dass Notizen öffentlich sind.
@@ -66,7 +67,7 @@ Warnung zu `apply_default_server_side`: Andere Plugins (z. B. zur Fristüberwach
 ## Grenzen
 
 - Plugins von Dritten, die Journale direkt per `Journal.create` ohne Autor anlegen, bekommen keine Vorbelegung (ohne Autor lässt sich das Recht nicht prüfen).
-- Bestandsprojekte bei projektbasierter Aktivierung: Wer `project_based` einschaltet, muss das Projektmodul in vorhandenen Projekten selbst aktivieren; ohne Modul gilt dort keine Vorbelegung.
+- Projekte bei projektbasierter Aktivierung: Wer `project_based` einschaltet, muss das Projektmodul in vorhandenen und (ohne `module_for_new_projects`) auch in neuen Projekten selbst aktivieren; ohne Modul gilt dort keine Vorbelegung.
 - Die Vorbelegung gilt nur für Benutzer mit dem Recht „Kommentar als privat markieren“ im Projekt.
 - Commit-Referenznotizen („Applied in changeset …“) bleiben öffentlich.
 - Bestehende Notizen (Bearbeiten einer vorhandenen Notiz) und Journale ohne Notiztext werden nicht verändert.
@@ -86,14 +87,14 @@ Testdaten sind synthetisch; Mails gehen nur an den lokalen Testmailserver (die T
 init.rb                                   Laden, Patches anwenden, Registrierung (mit Voraussetzung ccredmine_base), Projektmodul
 lib/redmine_default_private_comments.rb   Namensraum, VERSION, Aktivierungsregel
 lib/redmine_default_private_comments/
-  settings.rb                             Zugriff auf die Einstellungen (enabled, project_based, apply_default_server_side); Leser der Basis
+  settings.rb                             Zugriff auf die Einstellungen (enabled, project_based, apply_default_server_side, module_for_new_projects); Leser der Basis
   patches.rb                              hängt die Patches ein
   patches/journal_patch.rb                serverseitige Vorbelegung am Journal
   patches/issue_patch.rb                  Vorbelegung im Formular, Duplikate schließen
   patches/labelled_form_builder_patch.rb  Haken im Ticketformular
   patches/issues_helper_patch.rb          Haken in der Sammelbearbeitung
   patches/changeset_patch.rb              Commit-Referenznotizen bleiben öffentlich
-  patches/project_patch.rb                Modul für neue Projekte
+  patches/project_patch.rb                Modul für neue Projekte (nur mit module_for_new_projects)
 app/views/settings/                       Einstellungsseite
 config/locales/                           de, en
 test/                                     Unit-, Funktions- und Integrationstests

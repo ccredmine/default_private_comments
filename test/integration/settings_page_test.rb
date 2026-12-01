@@ -28,7 +28,7 @@ class SettingsPageTest < Redmine::IntegrationTest
 
   # ---------------------------------------------------------------- F03 Anzeige
 
-  test 'F03 Administrator sieht drei Checkboxen mit den Vorgaben (aktiviert angehakt, projektbasiert und serverseitig nicht)' do
+  test 'F03 Administrator sieht vier Checkboxen mit den Vorgaben (aktiviert angehakt, projektbasiert, Modul für neue Projekte und serverseitig nicht)' do
     log_user('admin', 'admin')
     get PATH
     assert_response :success
@@ -36,6 +36,9 @@ class SettingsPageTest < Redmine::IntegrationTest
       assert_select 'input[type=checkbox][name=?]', 'settings[enabled]', 1
       assert_select 'input[type=checkbox][name=?]', 'settings[project_based]', 1
       assert_select 'input[type=checkbox][name=?]', 'settings[apply_default_server_side]', 1
+      assert_select 'input[type=checkbox][name=?]', 'settings[module_for_new_projects]', 1
+      assert_select 'input[type=checkbox][name=?][value=?]', 'settings[module_for_new_projects]', '1', 1
+      assert_select 'input[type=checkbox][name=?][checked]', 'settings[module_for_new_projects]', 0
       assert_select 'input[type=checkbox][name=?][value=?][checked]', 'settings[enabled]', '1', 1
       assert_select 'input[type=checkbox][name=?][checked]', 'settings[project_based]', 0
       assert_select 'input[type=checkbox][name=?][value=?]', 'settings[apply_default_server_side]', '1', 1
@@ -52,7 +55,7 @@ class SettingsPageTest < Redmine::IntegrationTest
   end
 
   GERMAN_WORDS = Regexp.union(
-    ['Plugin aktivieren', 'Projektbasierte', 'Wenn aktiviert', 'Hakt ', 'Notizfeld', 'Projektmodul', 'Sammelbearbeitung',
+    ['Plugin aktivieren', 'Projektbasierte', 'Projektmodul in neuen', 'Wenn aktiviert', 'Hakt ', 'Notizfeld', 'Projektmodul', 'Sammelbearbeitung',
      'Bearbeiten-Formular', 'Duplikate', 'Recht „', 'angehakt', 'Bestehende Projekte', 'serverseitig', 'Standardmäßig aus',
      'Fristüberwachung', 'Achtung']
   )
@@ -68,6 +71,7 @@ class SettingsPageTest < Redmine::IntegrationTest
     assert_response :success
     assert_select 'label[for=settings_enabled]', text: 'Plugin aktivieren'
     assert_select 'label[for=settings_project_based]', text: 'Projektbasierte Aktivierung'
+    assert_select 'label[for=settings_module_for_new_projects]', text: 'Projektmodul in neuen Projekten aktivieren'
     assert_select 'label[for=settings_apply_default_server_side]', text: 'Auch serverseitig vorbelegen'
     assert_select 'input[type=submit][value=?]', 'Anwenden'
     assert_not_includes response.body, 'translation missing'
@@ -82,6 +86,7 @@ class SettingsPageTest < Redmine::IntegrationTest
     assert_response :success
     assert_select 'label[for=settings_enabled]', text: 'Enable plugin'
     assert_select 'label[for=settings_project_based]', text: 'Project-based activation'
+    assert_select 'label[for=settings_module_for_new_projects]', text: 'Enable the project module in new projects'
     assert_select 'label[for=settings_apply_default_server_side]', text: 'Also apply on the server side'
     assert_not_includes response.body, 'translation missing'
     assert_no_match GERMAN_WORDS, settings_text
@@ -100,7 +105,7 @@ class SettingsPageTest < Redmine::IntegrationTest
       assert_select 'input[type=checkbox][name=?][checked]', 'settings[project_based]', 1
       assert_select 'input[type=checkbox][name=?][checked]', 'settings[apply_default_server_side]', 1
       assert_no_match GERMAN_WORDS, settings_text if lang == 'en'
-      assert_equal 3, css_select('div#settings em.info').size
+      assert_equal 4, css_select('div#settings em.info').size
     end
   end
 
@@ -110,7 +115,7 @@ class SettingsPageTest < Redmine::IntegrationTest
     get PATH
     assert_select 'small', 0
     infos = css_select('div#settings em.info').map { |e| e.text.squish }
-    assert_equal 3, infos.size
+    assert_equal 4, infos.size
     assert_includes infos[0], 'Hakt im Notizfeld die Option „Privater Kommentar“ vorab an'
     assert_includes infos[0], 'im Notizfeld der Ticketseite und im Bearbeiten-Formular'
     assert_includes infos[0], 'REST-API, E-Mail-Import, Sammelbearbeitung und automatisch geschlossene Duplikate'
@@ -121,13 +126,14 @@ class SettingsPageTest < Redmine::IntegrationTest
     assert infos[1].end_with?('.')
     assert_includes infos[1], 'nur, solange „Plugin aktivieren“ angehakt ist.'
     assert infos[2].end_with?('.')
+    assert infos[3].end_with?('.')
   end
 
   test 'Q01 F03 Hinweis zur serverseitigen Vorbelegung (de): Standard aus, Wege, Recht, Wirkung auf andere Plugins' do
     dpc_set_language(1, 'de')
     log_user('admin', 'admin')
     get PATH
-    info = css_select('div#settings em.info')[2].text.squish
+    info = css_select('div#settings em.info')[3].text.squish
     assert info.start_with?('Standardmäßig aus.')
     assert_includes info, 'REST-API, E-Mail-Import, Sammelbearbeitung ohne Angabe und beim Schließen von Duplikaten privat gespeichert'
     assert_includes info, 'Recht „Kommentar als privat markieren“'
@@ -141,7 +147,7 @@ class SettingsPageTest < Redmine::IntegrationTest
     dpc_set_language(1, 'en')
     log_user('admin', 'admin')
     get PATH
-    info = css_select('div#settings em.info')[2].text.squish
+    info = css_select('div#settings em.info')[3].text.squish
     assert info.start_with?('Off by default.')
     assert_includes info, 'REST API, mail import, bulk edit without a choice and when closing duplicates'
     assert_includes info, 'permission “Set notes as private”'
@@ -151,19 +157,63 @@ class SettingsPageTest < Redmine::IntegrationTest
     assert_includes info, '“Enable plugin”'
   end
 
-  test 'F03 Q04 Q15 behoben: der zweite Hinweis nennt die Folge für neue und bestehende Projekte (de und en)' do
+  test 'F03 Q04 Q15: der zweite Hinweis nennt, wo das Modul eingeschaltet wird, und verweist auf die Einstellung für neue Projekte (de und en)' do
     log_user('admin', 'admin')
-    de = 'Bei projektbasierter Aktivierung erhalten nur neu angelegte Projekte das Projektmodul „Default Private Comments“ ' \
-         'automatisch (abwählbar beim Anlegen). Bestehende Projekte ohne Modul werden nicht verändert und haben danach ' \
-         'keine Vorbelegung; dort muss das Modul unter Projekt → Einstellungen → Module aktiviert werden.'
-    en = 'With project-based activation, only newly created projects get the project module “Default Private Comments” ' \
-         'automatically (it can be deselected when creating the project). Existing projects without the module are not ' \
-         'changed and will have no default afterwards; there the module must be enabled under Project → Settings → Modules.'
+    de = 'Das Modul wird je Projekt unter Projekt → Einstellungen → Module eingeschaltet; neue Projekte erhalten es nur ' \
+         'mit der Einstellung „Projektmodul in neuen Projekten aktivieren“ selbsttätig.'
+    en = 'The module is enabled per project under Project → Settings → Modules; new projects get it automatically only ' \
+         'with the setting “Enable the project module in new projects”.'
     { 'de' => de, 'en' => en }.each do |lang, sentence|
       dpc_set_language(1, lang)
       get PATH
       assert_includes css_select('div#settings em.info')[1].text.squish, sentence
     end
+  end
+
+  test 'Q04 F03 Hinweis zur Einstellung für neue Projekte (de und en): Standard aus, Wirkung, wen es trifft' do
+    log_user('admin', 'admin')
+    dpc_set_language(1, 'de')
+    get PATH
+    info = css_select('div#settings em.info')[2].text.squish
+    assert info.start_with?('Standardmäßig aus.')
+    assert_includes info, 'erhält zusammen mit „Projektbasierte Aktivierung“ jedes neu angelegte Projekt das Projektmodul „Default Private Comments“ automatisch'
+    assert_includes info, 'die Vorbelegung gilt dann in jedem neuen Projekt, nicht nur in ausgewählten'
+    assert_includes info, 'Bestehende Projekte werden nicht verändert.'
+    dpc_set_language(1, 'en')
+    get PATH
+    info = css_select('div#settings em.info')[2].text.squish
+    assert info.start_with?('Off by default.')
+    assert_includes info, 'together with “Project-based activation”, every newly created project gets the project module “Default Private Comments” automatically'
+    assert_includes info, 'the default applies in every new project, not only in selected ones'
+    assert_includes info, 'Existing projects are not changed.'
+  end
+
+  test 'Q04 F03 Einstellung für neue Projekte: Bestandsinstallation ohne den Schlüssel nicht angehakt; nur der Wert 1 hakt an' do
+    dpc_store('enabled' => '1', 'project_based' => '1', 'apply_default_server_side' => '0')
+    log_user('admin', 'admin')
+    get PATH
+    assert_select 'input[type=checkbox][name=?][checked]', 'settings[module_for_new_projects]', 0
+    ['true', 'yes', '', 'on', '2'].each do |value|
+      dpc_store('enabled' => '1', 'project_based' => '1', 'module_for_new_projects' => value)
+      get PATH
+      assert_select 'input[type=checkbox][name=?][checked]', 'settings[module_for_new_projects]', 0, "Wert #{value.inspect}"
+    end
+    dpc_store('enabled' => '1', 'project_based' => '1', 'module_for_new_projects' => '1')
+    get PATH
+    assert_select 'input[type=checkbox][name=?][checked]', 'settings[module_for_new_projects]', 1
+  end
+
+  test 'Q04 F04 Einstellung für neue Projekte: Haken gesetzt speichert 1, Haken entfernt 0, ohne Schlüssel bleibt aus' do
+    log_user('admin', 'admin')
+    post_raw 'settings[enabled]=1&settings[project_based]=1&settings[module_for_new_projects]=0&settings[module_for_new_projects]=1'
+    assert_equal '1', stored['module_for_new_projects']
+    assert RedmineDefaultPrivateComments.module_for_new_projects?
+    post PATH, params: { settings: { enabled: '1', project_based: '1', module_for_new_projects: '0' } }
+    assert_equal '0', stored['module_for_new_projects']
+    assert_not RedmineDefaultPrivateComments.module_for_new_projects?
+    post PATH, params: { settings: { enabled: '1', project_based: '1' } }
+    assert_equal({ 'enabled' => '1', 'project_based' => '1' }, stored)
+    assert_not RedmineDefaultPrivateComments.module_for_new_projects?
   end
 
   test 'F03 Q15 behoben: englischer Hinweis zur Wirkung nennt die Kern-Bezeichnungen der Option und des Rechts' do
@@ -186,6 +236,10 @@ class SettingsPageTest < Redmine::IntegrationTest
     assert_select 'input#settings_project_based[type=checkbox]', 1
     assert_select 'input#settings_apply_default_server_side', 1
     assert_select 'input#settings_apply_default_server_side[type=checkbox]', 1
+    assert_select 'input#settings_module_for_new_projects', 1
+    assert_select 'input#settings_module_for_new_projects[type=checkbox]', 1
+    assert_select 'input[type=hidden][name=?][value=?]:not([id])', 'settings[module_for_new_projects]', '0', 1
+    assert_select 'label[for=settings_module_for_new_projects]', 1
     assert_select 'input[type=hidden][name=?][value=?]:not([id])', 'settings[enabled]', '0', 1
     assert_select 'input[type=hidden][name=?][value=?]:not([id])', 'settings[project_based]', '0', 1
     assert_select 'input[type=hidden][name=?][value=?]:not([id])', 'settings[apply_default_server_side]', '0', 1
@@ -196,11 +250,11 @@ class SettingsPageTest < Redmine::IntegrationTest
     assert_equal ids.uniq, ids, 'doppelte IDs auf der Einstellungsseite'
   end
 
-  test 'F03 Q06 behoben: Markup nach Kernmuster, ein Rahmen box tabular settings mit je einem p, label, Feld und em.info (drei Einträge)' do
+  test 'F03 Q06 behoben: Markup nach Kernmuster, ein Rahmen box tabular settings mit je einem p, label, Feld und em.info (vier Einträge)' do
     log_user('admin', 'admin')
     get PATH
     assert_select 'div#settings div.box', 1
-    assert_select 'div#settings div.box.tabular.settings > p', 3
+    assert_select 'div#settings div.box.tabular.settings > p', 4
     assert_select 'div#settings div.box.tabular.settings > p' do |paragraphs|
       paragraphs.each do |p|
         assert_select p, 'label[for]', 1

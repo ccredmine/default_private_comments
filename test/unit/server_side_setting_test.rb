@@ -83,9 +83,9 @@ class ServerSideSettingTest < ActiveSupport::TestCase
     assert_equal '0', Setting.plugin_redmine_default_private_comments['apply_default_server_side']
   end
 
-  test 'Q01 Einstellung: der Helfer dpc_settings speichert alle drei Schlüssel, server_side ist standardmäßig an' do
+  test 'Q01 Einstellung: der Helfer dpc_settings speichert alle vier Schlüssel, server_side ist standardmäßig an' do
     dpc_settings
-    assert_equal({ 'enabled' => '1', 'project_based' => '0', 'apply_default_server_side' => '1' },
+    assert_equal({ 'enabled' => '1', 'project_based' => '0', 'apply_default_server_side' => '1', 'module_for_new_projects' => '1' },
                  Setting.plugin_redmine_default_private_comments)
     dpc_settings(server_side: '0')
     assert_equal '0', Setting.plugin_redmine_default_private_comments['apply_default_server_side']

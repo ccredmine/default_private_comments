@@ -11,11 +11,11 @@ class RegistrationTest < ActiveSupport::TestCase
 
   # ---------------------------------------------------------------- F01 Registrierung
 
-  test 'F01 Ladetest: Plugin ist registriert, Version 0.6.0' do
+  test 'F01 Ladetest: Plugin ist registriert, Version 0.7.0' do
     assert Redmine::Plugin.installed?(PLUGIN_ID)
     plugin = dpc_plugin
     assert_equal PLUGIN_ID, plugin.id
-    assert_equal '0.6.0', plugin.version
+    assert_equal '0.7.0', plugin.version
   end
 
   test 'F01 Metadaten: Name, Beschreibung, Autor, URLs' do
@@ -31,7 +31,7 @@ class RegistrationTest < ActiveSupport::TestCase
   test 'F01 Einstellungsvorgabe und Partial; Plugin ist konfigurierbar' do
     plugin = dpc_plugin
     assert plugin.configurable?
-    assert_equal({ 'enabled' => '1', 'project_based' => '0', 'apply_default_server_side' => '0' }, plugin.settings[:default])
+    assert_equal({ 'enabled' => '1', 'project_based' => '0', 'apply_default_server_side' => '0', 'module_for_new_projects' => '0' }, plugin.settings[:default])
     assert_equal 'settings/redmine_default_private_comments', plugin.settings[:partial]
   end
 
@@ -43,7 +43,7 @@ class RegistrationTest < ActiveSupport::TestCase
 
   test 'F01 Vorgabe gilt, solange nichts gespeichert ist' do
     assert_equal 0, Setting.where(name: SETTING_NAME).count
-    assert_equal({ 'enabled' => '1', 'project_based' => '0', 'apply_default_server_side' => '0' },
+    assert_equal({ 'enabled' => '1', 'project_based' => '0', 'apply_default_server_side' => '0', 'module_for_new_projects' => '0' },
                  Setting.plugin_redmine_default_private_comments)
   end
 
@@ -80,7 +80,7 @@ class RegistrationTest < ActiveSupport::TestCase
   end
 
   test 'F01 Q05 Struktur: VERSION in lib/, init.rb nur Registrierung ohne eigene Module, Patches nur in lib/' do
-    assert_equal '0.6.0', RedmineDefaultPrivateComments::VERSION
+    assert_equal '0.7.0', RedmineDefaultPrivateComments::VERSION
     assert_equal RedmineDefaultPrivateComments::VERSION, dpc_plugin.version
     init = File.read(File.join(dpc_plugin_dir, 'init.rb'))
     assert_no_match(/^\s*module\s/, init)
@@ -90,7 +90,7 @@ class RegistrationTest < ActiveSupport::TestCase
       assert File.file?(File.join(dpc_plugin_dir, "lib/redmine_default_private_comments/patches/#{name}.rb")), name
       assert_not File.exist?(File.join(dpc_plugin_dir, "lib/redmine_default_private_comments/#{name}.rb")), name
     end
-    assert_equal({ 'enabled' => '1', 'project_based' => '0', 'apply_default_server_side' => '0' },
+    assert_equal({ 'enabled' => '1', 'project_based' => '0', 'apply_default_server_side' => '0', 'module_for_new_projects' => '0' },
                  RedmineDefaultPrivateComments::Settings::DEFAULTS)
     assert RedmineDefaultPrivateComments::Settings::DEFAULTS.frozen?
   end
@@ -168,8 +168,8 @@ class RegistrationTest < ActiveSupport::TestCase
   # ---------------------------------------------------------------- F06/F07 Modul und Recht in der Zugriffssteuerung
 
   test 'F06 Q04 Projektmodul default_private_comments ist verfügbar, aber kein Standardmodul des Kerns' do
-    # Neue Projekte erhalten es bei project_based=1 trotzdem (ProjectPatch, project_patch_test.rb); die Kern-Einstellung
-    # default_projects_modules bleibt unverändert.
+    # Neue Projekte erhalten es nur mit der Einstellung module_for_new_projects (Vorgabe aus; ProjectPatch,
+    # project_patch_test.rb); die Kern-Einstellung default_projects_modules bleibt unverändert.
     assert_includes Redmine::AccessControl.available_project_modules, MODULE_NAME
     assert_not_includes Setting.default_projects_modules, 'default_private_comments'
     assert_not_includes Project.new.enabled_module_names, 'default_private_comments'
