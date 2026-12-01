@@ -28,6 +28,18 @@ class ReadmeTest < ActiveSupport::TestCase
     assert_includes readme, MODULE_NAME.to_s
   end
 
+  test 'README und update-change.md: serverseitige Vorbelegung ist Einstellung, Standard aus, mit Warnung (Q01)' do
+    assert_match(/\| `apply_default_server_side` \| `0` \(aus\) \|/, readme)
+    assert_match(/fehlender Schlüssel .* heißt aus/, readme)
+    assert_match(/Warnung zu `apply_default_server_side`/, readme)
+    assert_no_match(/Die Vorbelegung wirkt auch serverseitig:/, readme)
+    changes = File.read(File.join(dpc_plugin_dir, 'update-change.md'))
+    assert_includes changes, I18n.t(:label_default_private_comments_apply_default_server_side, locale: :de)
+    assert_includes changes, I18n.t(:label_default_private_comments_enabled, locale: :de)
+    assert_match(/standardmäßig aus/i, changes)
+    assert_match(/andere Plugins/i, changes)
+  end
+
   test 'README behauptet nichts Falsches: kein Redmine 5.x, keine "Keine Änderungen am Rechtesystem"' do
     assert_no_match(/Redmine 5/, readme)
     assert_no_match(/Keine Änderungen am Rechtesystem/, readme)

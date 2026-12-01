@@ -11,11 +11,11 @@ class RegistrationTest < ActiveSupport::TestCase
 
   # ---------------------------------------------------------------- F01 Registrierung
 
-  test 'F01 Ladetest: Plugin ist registriert, Version 0.5.0' do
+  test 'F01 Ladetest: Plugin ist registriert, Version 0.6.0' do
     assert Redmine::Plugin.installed?(PLUGIN_ID)
     plugin = dpc_plugin
     assert_equal PLUGIN_ID, plugin.id
-    assert_equal '0.5.0', plugin.version
+    assert_equal '0.6.0', plugin.version
   end
 
   test 'F01 Metadaten: Name, Beschreibung, Autor, URLs' do
@@ -80,7 +80,7 @@ class RegistrationTest < ActiveSupport::TestCase
   end
 
   test 'F01 Q05 Struktur: VERSION in lib/, init.rb nur Registrierung ohne eigene Module, Patches nur in lib/' do
-    assert_equal '0.5.0', RedmineDefaultPrivateComments::VERSION
+    assert_equal '0.6.0', RedmineDefaultPrivateComments::VERSION
     assert_equal RedmineDefaultPrivateComments::VERSION, dpc_plugin.version
     init = File.read(File.join(dpc_plugin_dir, 'init.rb'))
     assert_no_match(/^\s*module\s/, init)

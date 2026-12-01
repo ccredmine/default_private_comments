@@ -1,6 +1,6 @@
 # Redmine Default Private Comments
 
-Das Plugin hakt im Notizfeld eines Tickets die Option „Privater Kommentar“ vorab an, wenn der Benutzer Notizen als privat markieren darf. Neue Notizen werden dadurch privat, solange der Haken nicht entfernt wird; das gilt auch für REST-API, E-Mail-Import, Sammelbearbeitung und automatisch geschlossene Duplikate.
+Das Plugin hakt im Notizfeld eines Tickets die Option „Privater Kommentar“ vorab an, wenn der Benutzer Notizen als privat markieren darf. Neue Notizen werden dadurch privat, solange der Haken nicht entfernt wird. Mit der zusätzlichen Einstellung `apply_default_server_side` (Standard: aus) gilt die Vorbelegung auch serverseitig für REST-API, E-Mail-Import, Sammelbearbeitung und automatisch geschlossene Duplikate.
 
 Plugin-ID: `redmine_default_private_comments` · Version: siehe `lib/redmine_default_private_comments.rb` (`VERSION`) · Änderungen: `update-change.md`
 
@@ -33,8 +33,9 @@ Die Anbindung an die Basis ist der letzte Commit (`git revert`); danach läuft d
 
 ## Funktionen
 
-- Die Option „Privater Kommentar“ ist im Notizfeld der Ticketseite, im Bearbeiten-Formular und in der Sammelbearbeitung vorangehakt. Wer sie abwählt, schreibt eine öffentliche Notiz; die Abwahl bleibt auch erhalten, wenn das Formular nach einer Fehlermeldung neu angezeigt wird.
-- Die Vorbelegung wirkt auch serverseitig: Notizen über die REST-API, den E-Mail-Import, die Sammelbearbeitung und an automatisch geschlossenen Duplikaten werden privat, wenn der Autor das Recht hat und `private_notes` nicht ausdrücklich mitgesendet wurde (auch „0“ gilt als ausdrücklich).
+- Die Option „Privater Kommentar“ ist im Notizfeld der Ticketseite und im Bearbeiten-Formular vorangehakt. Wer sie abwählt, schreibt eine öffentliche Notiz; die Abwahl bleibt auch erhalten, wenn das Formular nach einer Fehlermeldung neu angezeigt wird. Das gilt unabhängig von `apply_default_server_side`.
+- Nur mit der Einstellung `apply_default_server_side` = `1` (Standard `0`, aus) wirkt die Vorbelegung auch serverseitig: Notizen über die REST-API, den E-Mail-Import, die Sammelbearbeitung und an automatisch geschlossenen Duplikaten werden privat, wenn der Autor das Recht hat und `private_notes` nicht ausdrücklich mitgesendet wurde (auch „0“ gilt als ausdrücklich). Auch ein Aufruf des Formulars ganz ohne den Parameter `private_notes` gehört dazu. In der Sammelbearbeitung ist der Haken dann vorangehakt, wenn die Vorbelegung in allen gewählten Projekten gilt.
+- Ohne diese Einstellung (Standard und fehlender Schlüssel) arbeitet das Plugin auf allen anderen Wegen wie der Kern: Notizen über REST-API, E-Mail-Import, Sammelbearbeitung ohne Angabe und beim Schließen von Duplikaten bleiben öffentlich, in der Sammelbearbeitung ist der Haken nicht vorangehakt.
 - Die Vorbelegung gilt global oder nur in Projekten, in denen das Projektmodul „Default Private Comments“ aktiv ist.
 - Bei projektbasierter Aktivierung erhalten neu angelegte Projekte das Modul automatisch (nicht, wenn beim Anlegen Module ausdrücklich gewählt werden, und nicht beim Kopieren).
 - Die Notiz „Applied in changeset …“ aus Commit-Referenzen bleibt öffentlich.
@@ -58,6 +59,9 @@ Administration → Plugins → Redmine Default Private Comments → Konfiguriere
 |---|---|---|
 | `enabled` | `1` (an) | Vorbelegung global an- oder abschalten. Nur der Wert `0` schaltet aus. |
 | `project_based` | `0` (aus) | Wenn `1`: Die Vorbelegung gilt nur in Projekten mit aktivem Projektmodul „Default Private Comments“ und nur, solange `enabled` an ist. Neu angelegte Projekte erhalten das Modul automatisch; Bestandsprojekte nicht. |
+| `apply_default_server_side` | `0` (aus) | Wenn `1`: Die Vorbelegung „privat“ gilt auch serverseitig (REST-API, E-Mail-Import, Sammelbearbeitung ohne Angabe, Formular ohne Parameter, Schließen von Duplikaten), nur für Benutzer mit dem Recht „Kommentar als privat markieren“ und nur, solange `enabled` an ist (und bei `project_based` im Projekt mit Modul). Nur der Wert `1` schaltet ein; ein fehlender Schlüssel (Bestandsinstallation) und jeder andere Wert heißt aus. |
+
+Warnung zu `apply_default_server_side`: Andere Plugins (z. B. zur Fristüberwachung oder für Benachrichtigungen) sehen eine private Notiz als privat; Benachrichtigungen an Benutzer ohne das Recht „Private Kommentare sehen“ entfallen. Wer die Einstellung einschaltet, sollte prüfen, ob solche Plugins davon abhängen, dass Notizen öffentlich sind.
 
 ## Grenzen
 
@@ -67,6 +71,7 @@ Administration → Plugins → Redmine Default Private Comments → Konfiguriere
 - Commit-Referenznotizen („Applied in changeset …“) bleiben öffentlich.
 - Bestehende Notizen (Bearbeiten einer vorhandenen Notiz) und Journale ohne Notiztext werden nicht verändert.
 - Die Berechtigung `use_default_private_comments` wird nicht geprüft (siehe Berechtigungen).
+- Die serverseitige Vorbelegung gibt es nur mit `apply_default_server_side` = `1`; sonst bleiben Notizen auf allen Wegen außer dem Notizformular der Ticketansicht öffentlich.
 
 ## Tests
 
@@ -81,7 +86,7 @@ Testdaten sind synthetisch; Mails gehen nur an den lokalen Testmailserver (die T
 init.rb                                   Laden, Patches anwenden, Registrierung (mit Voraussetzung ccredmine_base), Projektmodul
 lib/redmine_default_private_comments.rb   Namensraum, VERSION, Aktivierungsregel
 lib/redmine_default_private_comments/
-  settings.rb                             Zugriff auf die Einstellungen (enabled, project_based); nutzt den Leser der Basis
+  settings.rb                             Zugriff auf die Einstellungen (enabled, project_based, apply_default_server_side); Leser der Basis
   patches.rb                              hängt die Patches ein
   patches/journal_patch.rb                serverseitige Vorbelegung am Journal
   patches/issue_patch.rb                  Vorbelegung im Formular, Duplikate schließen
