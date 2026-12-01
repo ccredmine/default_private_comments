@@ -13,6 +13,10 @@ require File.expand_path('../test_helper', __dir__)
 class OtherPathsTest < Redmine::IntegrationTest
   include DefaultPrivateCommentsTestHelper
 
+  # Die Wege gelten nur mit eingeschalteter Einstellung apply_default_server_side (Q01); "aus" prüft
+  # server_side_setting_test.rb.
+  setup { dpc_settings }
+
   def journals_of(issue_id)
     Journal.where(journalized_id: issue_id, journalized_type: 'Issue').order(:id)
   end
@@ -292,6 +296,8 @@ end
 # F19 REST-API
 class OtherPathsApiTest < Redmine::ApiTest::Base
   include DefaultPrivateCommentsTestHelper
+
+  setup { dpc_settings }
 
   def journals_of(issue_id)
     Journal.where(journalized_id: issue_id, journalized_type: 'Issue').order(:id)

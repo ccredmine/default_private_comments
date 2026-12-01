@@ -31,7 +31,7 @@ class RegistrationTest < ActiveSupport::TestCase
   test 'F01 Einstellungsvorgabe und Partial; Plugin ist konfigurierbar' do
     plugin = dpc_plugin
     assert plugin.configurable?
-    assert_equal({ 'enabled' => '1', 'project_based' => '0' }, plugin.settings[:default])
+    assert_equal({ 'enabled' => '1', 'project_based' => '0', 'apply_default_server_side' => '0' }, plugin.settings[:default])
     assert_equal 'settings/redmine_default_private_comments', plugin.settings[:partial]
   end
 
@@ -43,7 +43,8 @@ class RegistrationTest < ActiveSupport::TestCase
 
   test 'F01 Vorgabe gilt, solange nichts gespeichert ist' do
     assert_equal 0, Setting.where(name: SETTING_NAME).count
-    assert_equal({ 'enabled' => '1', 'project_based' => '0' }, Setting.plugin_redmine_default_private_comments)
+    assert_equal({ 'enabled' => '1', 'project_based' => '0', 'apply_default_server_side' => '0' },
+                 Setting.plugin_redmine_default_private_comments)
   end
 
   # ---------------------------------------------------------------- F02 Patches und Listener
@@ -89,7 +90,8 @@ class RegistrationTest < ActiveSupport::TestCase
       assert File.file?(File.join(dpc_plugin_dir, "lib/redmine_default_private_comments/patches/#{name}.rb")), name
       assert_not File.exist?(File.join(dpc_plugin_dir, "lib/redmine_default_private_comments/#{name}.rb")), name
     end
-    assert_equal({ 'enabled' => '1', 'project_based' => '0' }, RedmineDefaultPrivateComments::Settings::DEFAULTS)
+    assert_equal({ 'enabled' => '1', 'project_based' => '0', 'apply_default_server_side' => '0' },
+                 RedmineDefaultPrivateComments::Settings::DEFAULTS)
     assert RedmineDefaultPrivateComments::Settings::DEFAULTS.frozen?
   end
 

@@ -47,6 +47,7 @@ class BaseAdoptionTest < ActiveSupport::TestCase
     dpc_clear_settings
     assert_equal '1', RedmineDefaultPrivateComments::Settings['enabled']
     assert_equal '0', RedmineDefaultPrivateComments::Settings['project_based']
+    assert_equal '0', RedmineDefaultPrivateComments::Settings['apply_default_server_side']
   end
 
   test 'Basis D: Settings liefert bei teilweise gespeicherten Einstellungen den Vorgabewert des fehlenden Schlüssels' do
@@ -56,12 +57,14 @@ class BaseAdoptionTest < ActiveSupport::TestCase
     dpc_store('enabled' => '0')
     assert_equal '0', RedmineDefaultPrivateComments::Settings['enabled']
     assert_equal '0', RedmineDefaultPrivateComments::Settings['project_based']
+    assert_equal '0', RedmineDefaultPrivateComments::Settings['apply_default_server_side']
   end
 
   test 'Basis D: Settings liefert gespeicherte Werte, Schlüssel als Symbol oder String, unbekannter Schlüssel nil' do
     dpc_settings(enabled: '0', project_based: '1')
     assert_equal '0', RedmineDefaultPrivateComments::Settings['enabled']
     assert_equal '1', RedmineDefaultPrivateComments::Settings[:project_based]
+    assert_equal '1', RedmineDefaultPrivateComments::Settings[:apply_default_server_side]
     assert_nil RedmineDefaultPrivateComments::Settings['gibt_es_nicht']
   end
 

@@ -296,12 +296,15 @@ class IssueFormTest < Redmine::ControllerTest
   test 'F13 Q01 beabsichtigte Abweichung: Notiz ganz ohne Parameter private_notes wird privat (nicht ausdrücklich übergeben)' do
     # Vorher öffentlich ("das Plugin ändert nur die Vorbelegung"). Seit Q01 gilt die Vorbelegung serverseitig; das
     # HTML-Formular sendet immer einen Wert (versteckte 0), nur ein Aufruf ohne Parameter fällt unter den Default.
+    # Nur mit eingeschalteter Einstellung apply_default_server_side (Standard: aus).
+    dpc_settings
     as 2
     patch :update, params: { id: 1, issue: { notes: 'Ohne Feld' } }
     assert_equal true, dpc_last_journal(dpc_issue).private_notes
   end
 
   test 'F13 Q01 ohne Parameter, aber Nutzer ohne Recht (Developer): öffentlich' do
+    dpc_settings
     as 3
     patch :update, params: { id: 1, issue: { notes: 'Ohne Feld, ohne Recht' } }
     assert_equal false, dpc_last_journal(dpc_issue).private_notes

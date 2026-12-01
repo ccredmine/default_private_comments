@@ -14,6 +14,9 @@ require File.expand_path('../test_helper', __dir__)
 class JournalPatchTest < ActiveSupport::TestCase
   include DefaultPrivateCommentsTestHelper
 
+  # Die Vorbelegung gilt nur mit eingeschalteter Einstellung apply_default_server_side (Q01).
+  setup { dpc_settings }
+
   # Legt eine Notiz wie die Kernwege an (init_journal, optional private_notes, save) und gibt das Journal zurück.
   def add_note(issue_id, user, notes, **opts)
     issue = Issue.find(issue_id)

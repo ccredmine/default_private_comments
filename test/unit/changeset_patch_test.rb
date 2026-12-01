@@ -11,6 +11,7 @@ class ChangesetPatchTest < ActiveSupport::TestCase
   def setup
     User.current = nil
     ActionMailer::Base.deliveries.clear
+    dpc_settings # Vorbelegung an (Q01), sonst wäre die Gegenprobe wirkungslos
   end
 
   # Schreibt einen Commit, der Ticket 1 über eine Update-Regel auf "Geschlossen" setzt, und gibt das neue Journal zurück.
