@@ -27,15 +27,17 @@ class LocalesTest < ActiveSupport::TestCase
     de_keys = flatten_keys(de['de']).sort
     en_keys = flatten_keys(en['en']).sort
     assert_equal en_keys, de_keys
-    assert_equal %w[label_default_private_comments_enabled label_default_private_comments_project_based
-                    permission_use_default_private_comments project_module_default_private_comments
+    assert_equal %w[label_default_private_comments_apply_default_server_side label_default_private_comments_enabled
+                    label_default_private_comments_project_based permission_use_default_private_comments
+                    project_module_default_private_comments text_default_private_comments_apply_default_server_side_info
                     text_default_private_comments_enabled_info text_default_private_comments_project_based_info], en_keys
   end
 
   test 'Q06 Q15 behoben: Texte der Einstellungsseite in de und en, Platzhalter in beiden Sprachen gleich' do
     de = YAML.load_file(locale_file('de'))['de']
     en = YAML.load_file(locale_file('en'))['en']
-    %w[text_default_private_comments_enabled_info text_default_private_comments_project_based_info].each do |key|
+    %w[text_default_private_comments_enabled_info text_default_private_comments_project_based_info
+       text_default_private_comments_apply_default_server_side_info].each do |key|
       assert_equal de[key].scan(/%\{(\w+)\}/).sort, en[key].scan(/%\{(\w+)\}/).sort, "Platzhalter von #{key} unterschiedlich"
       assert_not_equal de[key], en[key]
     end
@@ -43,13 +45,26 @@ class LocalesTest < ActiveSupport::TestCase
     assert_equal 'Enable plugin', en['label_default_private_comments_enabled']
     assert_equal 'Projektbasierte Aktivierung', de['label_default_private_comments_project_based']
     assert_equal 'Project-based activation', en['label_default_private_comments_project_based']
+    assert_equal 'Auch serverseitig vorbelegen', de['label_default_private_comments_apply_default_server_side']
+    assert_equal 'Also apply on the server side', en['label_default_private_comments_apply_default_server_side']
+  end
+
+  test 'Q01 Platzhalter: der Hinweis zu „Plugin aktivieren“ verweist per server_side auf das Label der neuen Einstellung' do
+    de = YAML.load_file(locale_file('de'))['de']
+    en = YAML.load_file(locale_file('en'))['en']
+    assert_equal %w[field permission server_side], de['text_default_private_comments_enabled_info'].scan(/%\{(\w+)\}/).flatten.sort
+    assert_equal %w[field permission server_side], en['text_default_private_comments_enabled_info'].scan(/%\{(\w+)\}/).flatten.sort
+    assert_equal %w[enabled permission], de['text_default_private_comments_apply_default_server_side_info'].scan(/%\{(\w+)\}/).flatten.sort
+    assert_equal %w[enabled permission], en['text_default_private_comments_apply_default_server_side_info'].scan(/%\{(\w+)\}/).flatten.sort
   end
 
   test 'Q06 behoben: Einstellungs-Partial enthält keine festen deutschen Texte und nutzt die Locale-Schlüssel' do
     partial = File.read(File.join(dpc_plugin_dir, 'app', 'views', 'settings', '_redmine_default_private_comments.html.erb'))
-    assert_no_match(/Plugin aktivieren|Projektbasierte|Wenn aktiviert|<small>/, partial)
+    assert_no_match(/Plugin aktivieren|Projektbasierte|Wenn aktiviert|serverseitig|<small>/, partial)
     %w[label_default_private_comments_enabled text_default_private_comments_enabled_info
-       label_default_private_comments_project_based text_default_private_comments_project_based_info].each do |key|
+       label_default_private_comments_project_based text_default_private_comments_project_based_info
+       label_default_private_comments_apply_default_server_side
+       text_default_private_comments_apply_default_server_side_info].each do |key|
       assert_includes partial, ":#{key}"
     end
   end

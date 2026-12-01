@@ -28,15 +28,18 @@ class SettingsPageTest < Redmine::IntegrationTest
 
   # ---------------------------------------------------------------- F03 Anzeige
 
-  test 'F03 Administrator sieht zwei Checkboxen mit den Vorgaben (aktiviert angehakt, projektbasiert nicht)' do
+  test 'F03 Administrator sieht drei Checkboxen mit den Vorgaben (aktiviert angehakt, projektbasiert und serverseitig nicht)' do
     log_user('admin', 'admin')
     get PATH
     assert_response :success
     assert_select 'div#settings.plugin-redmine_default_private_comments form' do
       assert_select 'input[type=checkbox][name=?]', 'settings[enabled]', 1
       assert_select 'input[type=checkbox][name=?]', 'settings[project_based]', 1
+      assert_select 'input[type=checkbox][name=?]', 'settings[apply_default_server_side]', 1
       assert_select 'input[type=checkbox][name=?][value=?][checked]', 'settings[enabled]', '1', 1
       assert_select 'input[type=checkbox][name=?][checked]', 'settings[project_based]', 0
+      assert_select 'input[type=checkbox][name=?][value=?]', 'settings[apply_default_server_side]', '1', 1
+      assert_select 'input[type=checkbox][name=?][checked]', 'settings[apply_default_server_side]', 0
       assert_select 'input[type=submit]', 1
     end
   end
@@ -50,7 +53,8 @@ class SettingsPageTest < Redmine::IntegrationTest
 
   GERMAN_WORDS = Regexp.union(
     ['Plugin aktivieren', 'Projektbasierte', 'Wenn aktiviert', 'Hakt ', 'Notizfeld', 'Projektmodul', 'Sammelbearbeitung',
-     'Bearbeiten-Formular', 'Duplikate', 'Recht „', 'angehakt', 'Bestehende Projekte']
+     'Bearbeiten-Formular', 'Duplikate', 'Recht „', 'angehakt', 'Bestehende Projekte', 'serverseitig', 'Standardmäßig aus',
+     'Fristüberwachung', 'Achtung']
   )
 
   def settings_text
@@ -64,6 +68,7 @@ class SettingsPageTest < Redmine::IntegrationTest
     assert_response :success
     assert_select 'label[for=settings_enabled]', text: 'Plugin aktivieren'
     assert_select 'label[for=settings_project_based]', text: 'Projektbasierte Aktivierung'
+    assert_select 'label[for=settings_apply_default_server_side]', text: 'Auch serverseitig vorbelegen'
     assert_select 'input[type=submit][value=?]', 'Anwenden'
     assert_not_includes response.body, 'translation missing'
     assert_not_includes response.body, 'Enable plugin'
@@ -77,6 +82,7 @@ class SettingsPageTest < Redmine::IntegrationTest
     assert_response :success
     assert_select 'label[for=settings_enabled]', text: 'Enable plugin'
     assert_select 'label[for=settings_project_based]', text: 'Project-based activation'
+    assert_select 'label[for=settings_apply_default_server_side]', text: 'Also apply on the server side'
     assert_not_includes response.body, 'translation missing'
     assert_no_match GERMAN_WORDS, settings_text
   end
@@ -85,33 +91,64 @@ class SettingsPageTest < Redmine::IntegrationTest
     log_user('admin', 'admin')
     { 'de' => 'Erfolgreich aktualisiert', 'en' => 'Successful update' }.each do |lang, flash|
       dpc_set_language(1, lang)
-      post PATH, params: { settings: { enabled: '1', project_based: '1' } }
+      post PATH, params: { settings: { enabled: '1', project_based: '1', apply_default_server_side: '1' } }
       assert_redirected_to PATH
       follow_redirect!
       assert_response :success
       assert_select 'div#flash_notice', text: /#{flash}/
       assert_not_includes response.body, 'translation missing'
       assert_select 'input[type=checkbox][name=?][checked]', 'settings[project_based]', 1
+      assert_select 'input[type=checkbox][name=?][checked]', 'settings[apply_default_server_side]', 1
       assert_no_match GERMAN_WORDS, settings_text if lang == 'en'
-      assert_equal 2, css_select('div#settings em.info').size
+      assert_equal 3, css_select('div#settings em.info').size
     end
   end
 
-  test 'F03 Q15 behoben: erster Hinweis erklärt die Wirkung, zweiter ist ein vollständiger Text mit Satzzeichen (de)' do
+  test 'F03 Q15 behoben: erster Hinweis erklärt die Wirkung, die weiteren sind vollständige Texte mit Satzzeichen (de)' do
     dpc_set_language(1, 'de')
     log_user('admin', 'admin')
     get PATH
     assert_select 'small', 0
     infos = css_select('div#settings em.info').map { |e| e.text.squish }
-    assert_equal 2, infos.size
+    assert_equal 3, infos.size
     assert_includes infos[0], 'Hakt im Notizfeld die Option „Privater Kommentar“ vorab an'
-    assert_includes infos[0], 'Sammelbearbeitung'
-    assert_includes infos[0], 'REST-API, E-Mail-Import und automatisch geschlossene Duplikate'
+    assert_includes infos[0], 'im Notizfeld der Ticketseite und im Bearbeiten-Formular'
+    assert_includes infos[0], 'REST-API, E-Mail-Import, Sammelbearbeitung und automatisch geschlossene Duplikate'
+    assert_includes infos[0], 'nur mit der Einstellung „Auch serverseitig vorbelegen“.'
     assert_includes infos[0], 'Recht „Kommentar als privat markieren“'
     assert infos[0].end_with?('.')
     assert_not_equal 'Wenn aktiviert, ist das Plugin aktiv (in jedem Projekt)', infos[0]
     assert infos[1].end_with?('.')
     assert_includes infos[1], 'nur, solange „Plugin aktivieren“ angehakt ist.'
+    assert infos[2].end_with?('.')
+  end
+
+  test 'Q01 F03 Hinweis zur serverseitigen Vorbelegung (de): Standard aus, Wege, Recht, Wirkung auf andere Plugins' do
+    dpc_set_language(1, 'de')
+    log_user('admin', 'admin')
+    get PATH
+    info = css_select('div#settings em.info')[2].text.squish
+    assert info.start_with?('Standardmäßig aus.')
+    assert_includes info, 'REST-API, E-Mail-Import, Sammelbearbeitung ohne Angabe und beim Schließen von Duplikaten privat gespeichert'
+    assert_includes info, 'Recht „Kommentar als privat markieren“'
+    assert_includes info, 'im Sammelbearbeitungsformular ist der Haken dann vorbelegt'
+    assert_includes info, 'Andere Plugins sehen solche Notizen dann als privat, z. B. Fristüberwachung und Benachrichtigungen'
+    assert_includes info, 'Kunden-Benachrichtigungen entfallen'
+    assert_includes info, '„Plugin aktivieren“'
+  end
+
+  test 'Q01 F03 Hinweis zur serverseitigen Vorbelegung (en): Standard aus, Wege, Recht, Wirkung auf andere Plugins' do
+    dpc_set_language(1, 'en')
+    log_user('admin', 'admin')
+    get PATH
+    info = css_select('div#settings em.info')[2].text.squish
+    assert info.start_with?('Off by default.')
+    assert_includes info, 'REST API, mail import, bulk edit without a choice and when closing duplicates'
+    assert_includes info, 'permission “Set notes as private”'
+    assert_includes info, 'the checkbox is then pre-checked'
+    assert_includes info, 'other plugins then see such notes as private, e.g. deadline monitoring and notifications'
+    assert_includes info, 'customer notifications are not sent'
+    assert_includes info, '“Enable plugin”'
   end
 
   test 'F03 Q04 Q15 behoben: der zweite Hinweis nennt die Folge für neue und bestehende Projekte (de und en)' do
@@ -136,7 +173,8 @@ class SettingsPageTest < Redmine::IntegrationTest
     info = css_select('div#settings em.info').first.text.squish
     assert_includes info, 'Pre-checks the option “Private notes” in the notes field'
     assert_includes info, 'permission “Set notes as private”'
-    assert_includes info, 'REST API, mail import and automatically closed duplicates'
+    assert_includes info, 'REST API, mail import, bulk edit and automatically closed duplicates'
+    assert_includes info, 'only with the setting “Also apply on the server side”.'
   end
 
   test 'F03 Q06 behoben: keine doppelten IDs, das Hidden-Feld trägt keine ID, das Label zeigt auf die Checkbox' do
@@ -146,19 +184,23 @@ class SettingsPageTest < Redmine::IntegrationTest
     assert_select 'input#settings_project_based', 1
     assert_select 'input#settings_enabled[type=checkbox]', 1
     assert_select 'input#settings_project_based[type=checkbox]', 1
+    assert_select 'input#settings_apply_default_server_side', 1
+    assert_select 'input#settings_apply_default_server_side[type=checkbox]', 1
     assert_select 'input[type=hidden][name=?][value=?]:not([id])', 'settings[enabled]', '0', 1
     assert_select 'input[type=hidden][name=?][value=?]:not([id])', 'settings[project_based]', '0', 1
+    assert_select 'input[type=hidden][name=?][value=?]:not([id])', 'settings[apply_default_server_side]', '0', 1
     assert_select 'label[for=settings_enabled]', 1
     assert_select 'label[for=settings_project_based]', 1
+    assert_select 'label[for=settings_apply_default_server_side]', 1
     ids = css_select('div#settings [id]').map { |e| e['id'] }
     assert_equal ids.uniq, ids, 'doppelte IDs auf der Einstellungsseite'
   end
 
-  test 'F03 Q06 behoben: Markup nach Kernmuster, ein Rahmen box tabular settings mit je einem p, label, Feld und em.info' do
+  test 'F03 Q06 behoben: Markup nach Kernmuster, ein Rahmen box tabular settings mit je einem p, label, Feld und em.info (drei Einträge)' do
     log_user('admin', 'admin')
     get PATH
     assert_select 'div#settings div.box', 1
-    assert_select 'div#settings div.box.tabular.settings > p', 2
+    assert_select 'div#settings div.box.tabular.settings > p', 3
     assert_select 'div#settings div.box.tabular.settings > p' do |paragraphs|
       paragraphs.each do |p|
         assert_select p, 'label[for]', 1
@@ -169,12 +211,33 @@ class SettingsPageTest < Redmine::IntegrationTest
     end
   end
 
-  test 'F03 gespeicherte Werte statt der Vorgabe: enabled=0 nicht angehakt, project_based=1 angehakt' do
-    dpc_settings(enabled: '0', project_based: '1')
+  test 'F03 gespeicherte Werte statt der Vorgabe: enabled=0 nicht angehakt, project_based=1 und serverseitig=1 angehakt' do
+    dpc_store('enabled' => '0', 'project_based' => '1', 'apply_default_server_side' => '1')
     log_user('admin', 'admin')
     get PATH
     assert_select 'input[type=checkbox][name=?][checked]', 'settings[enabled]', 0
     assert_select 'input[type=checkbox][name=?][checked]', 'settings[project_based]', 1
+    assert_select 'input[type=checkbox][name=?][checked]', 'settings[apply_default_server_side]', 1
+    dpc_store('enabled' => '0', 'project_based' => '1', 'apply_default_server_side' => '0')
+    get PATH
+    assert_select 'input[type=checkbox][name=?][checked]', 'settings[apply_default_server_side]', 0
+  end
+
+  test 'Q01 F03 Bestandsinstallation ohne den Schlüssel apply_default_server_side: nicht angehakt; nur der Wert 1 hakt an' do
+    dpc_store('enabled' => '1', 'project_based' => '0')
+    log_user('admin', 'admin')
+    get PATH
+    assert_response :success
+    assert_select 'input[type=checkbox][name=?][checked]', 'settings[apply_default_server_side]', 0
+    assert_select 'input[type=checkbox][name=?][checked]', 'settings[enabled]', 1
+    ['true', 'yes', '', 'on', '2'].each do |value|
+      dpc_store('enabled' => '1', 'project_based' => '0', 'apply_default_server_side' => value)
+      get PATH
+      assert_select 'input[type=checkbox][name=?][checked]', 'settings[apply_default_server_side]', 0, "Wert #{value.inspect}"
+    end
+    dpc_store('enabled' => '1', 'project_based' => '0', 'apply_default_server_side' => 1)
+    get PATH
+    assert_select 'input[type=checkbox][name=?][checked]', 'settings[apply_default_server_side]', 1
   end
 
   test 'F03 fehlender Schlüssel enabled im gespeicherten Hash zählt als angehakt, jeder andere Wert als 0 ebenfalls' do
@@ -227,6 +290,28 @@ class SettingsPageTest < Redmine::IntegrationTest
     assert_equal({ 'enabled' => '0', 'project_based' => '1' }, stored)
   end
 
+  test 'Q01 F04 serverseitige Vorbelegung: Haken gesetzt (Hidden 0, dann Checkbox 1) speichert 1, Haken entfernt speichert 0' do
+    log_user('admin', 'admin')
+    post_raw 'settings[enabled]=0&settings[enabled]=1&settings[project_based]=0&settings[apply_default_server_side]=0&' \
+             'settings[apply_default_server_side]=1'
+    assert_redirected_to PATH
+    assert_equal({ 'enabled' => '1', 'project_based' => '0', 'apply_default_server_side' => '1' }, stored)
+    assert RedmineDefaultPrivateComments.server_side_default?
+    post PATH, params: { settings: { enabled: '1', project_based: '0', apply_default_server_side: '0' } }
+    assert_redirected_to PATH
+    assert_equal({ 'enabled' => '1', 'project_based' => '0', 'apply_default_server_side' => '0' }, stored)
+    assert_not RedmineDefaultPrivateComments.server_side_default?
+    follow_redirect!
+    assert_select 'input[type=checkbox][name=?][checked]', 'settings[apply_default_server_side]', 0
+  end
+
+  test 'Q01 F04 Speichern ohne den Schlüssel (alte Formularform) lässt die serverseitige Vorbelegung aus' do
+    log_user('admin', 'admin')
+    post PATH, params: { settings: { enabled: '1', project_based: '1' } }
+    assert_equal({ 'enabled' => '1', 'project_based' => '1' }, stored)
+    assert_not RedmineDefaultPrivateComments.server_side_default?
+  end
+
   test 'F04 Flash "Successful update" nach dem Redirect' do
     log_user('admin', 'admin')
     post PATH, params: { settings: { enabled: '1', project_based: '0' } }
@@ -244,6 +329,7 @@ class SettingsPageTest < Redmine::IntegrationTest
     assert_redirected_to PATH
     assert_equal({}, stored)
     assert RedmineDefaultPrivateComments.enabled_for_project?(dpc_project)
+    assert_not RedmineDefaultPrivateComments.server_side_default?
     get PATH
     assert_select 'input[type=checkbox][name=?][checked]', 'settings[enabled]', 1
     assert_select 'input[type=checkbox][name=?][checked]', 'settings[project_based]', 0
