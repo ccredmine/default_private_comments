@@ -7,10 +7,10 @@
 # Fixture-Liste. Alle Daten sind synthetisch (Kern-Fixtures); eigene Adressen nur unter example.test.
 require File.expand_path('../../../test/test_helper', __dir__)
 
-# Die Tests dürfen nie Mails verschicken: nur die Test-Zustellung (ActionMailer::Base.deliveries),
-# unabhängig von der Konfiguration der Instanz.
-ActionMailer::Base.delivery_method = :test
-ActionMailer::Base.perform_deliveries = true
+# Die Mail-Sperre kommt aus dem Test-Helfer der Basis: beim Laden stellt er die Zustellung auf :test,
+# erlaubt perform_deliveries und leert deliveries. Die Tests schicken keine Mail (nur
+# ActionMailer::Base.deliveries). RedmineBaseTestHelper wird bewusst nicht in Testklassen eingebunden.
+require File.join(Redmine::Plugin.find(:ccredmine_base).directory, 'test/support/redmine_base_test_helper')
 
 # Gemeinsame Hilfen der Bestandstests (Schritt 1: halten das heutige Verhalten fest).
 #

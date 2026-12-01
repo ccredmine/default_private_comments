@@ -12,6 +12,11 @@ require_relative 'lib/redmine_default_private_comments'
 RedmineDefaultPrivateComments::Patches.apply
 
 Redmine::Plugin.register :redmine_default_private_comments do
+  # Erste Zeile im Block: bricht mit PluginRequirementError ab, wenn die Basis fehlt
+  # (redmine-src@6.1.6:lib/redmine/plugin.rb:284-292). Setzt voraus, dass ccredmine_base
+  # vor diesem Plugin lädt und selbst `version` setzt (plugin.rb:293).
+  requires_redmine_plugin :ccredmine_base, version_or_higher: '1.0.0'
+
   name        'Redmine Default Private Comments'
   author      'Leander Kretschmer'
   author_url  'https://github.com/leanderkretschmer'

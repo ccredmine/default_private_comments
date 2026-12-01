@@ -7,11 +7,13 @@ Plugin-ID: `redmine_default_private_comments` · Version: siehe `lib/redmine_def
 ## Voraussetzungen
 
 - Redmine 6.0.0 oder höher (getestet mit 6.1.6).
-- Keine Abhängigkeit zu anderen Plugins.
+- Basis-Plugin `ccredmine_base` ab Version `1.0.0` (hart; ohne es startet Redmine nicht, `Redmine::PluginRequirementError`). Es muss vor diesem Plugin installiert sein (Verzeichnis `plugins/ccredmine_base`, Quelle: Repository `plugin-design-system`, dessen Wurzelinhalt, nicht das Unterverzeichnis `showcase/`).
+- Keine weichen Abhängigkeiten zu anderen Plugins.
 
 ## Installation
 
-1. Das Plugin-Verzeichnis muss `redmine_default_private_comments` heißen (Redmine verlangt Verzeichnis = Plugin-ID), auch wenn das Repository `default_private_comments` heißt:
+1. Basis-Plugin `ccredmine_base` installieren (siehe dessen README).
+2. Das Plugin-Verzeichnis muss `redmine_default_private_comments` heißen (Redmine verlangt Verzeichnis = Plugin-ID), auch wenn das Repository `default_private_comments` heißt:
 
    ```
    cd /pfad/zu/redmine/plugins
@@ -19,13 +21,15 @@ Plugin-ID: `redmine_default_private_comments` · Version: siehe `lib/redmine_def
    ```
 
    Ergebnis: `plugins/redmine_default_private_comments/`
-2. Migrationen: keine, das Plugin legt keine Tabellen an.
-3. Redmine neu starten (bei Passenger z. B. `touch tmp/restart.txt`).
-4. Nur bei projektbasierter Aktivierung: Projekt → Einstellungen → Module: „Default Private Comments“ aktivieren (siehe Einstellungen und Grenzen).
+3. Migrationen: keine, das Plugin legt keine Tabellen an.
+4. Redmine neu starten (bei Passenger z. B. `touch tmp/restart.txt`).
+5. Nur bei projektbasierter Aktivierung: Projekt → Einstellungen → Module: „Default Private Comments“ aktivieren (siehe Einstellungen und Grenzen).
 
 ## Rücknahme
 
 Plugin-Verzeichnis entfernen und Redmine neu starten. Es gibt keine Migrationen und keine eigenen Tabellen. Die gespeicherte Einstellung (Tabelle `settings`, Name `plugin_redmine_default_private_comments`) und die Zuordnungen des Projektmoduls (Tabelle `enabled_modules`) bleiben in der Datenbank stehen.
+
+Die Anbindung an die Basis ist der letzte Commit (`git revert`); danach läuft das Plugin allein, und die Basis kann entfernt werden. Wird nur die Basis entfernt, ohne die Anbindung zurückzunehmen, startet Redmine nicht.
 
 ## Funktionen
 
@@ -68,15 +72,16 @@ Administration → Plugins → Redmine Default Private Comments → Konfiguriere
 
 In der Testumgebung: `scripts/test-variant.sh redmine_default_private_comments <Pfad zum Plugin>`.
 Direkt in einer Redmine-Instanz: `bundle exec rake redmine:plugins:test NAME=redmine_default_private_comments RAILS_ENV=test`.
+Die Tests brauchen die Basis (`--with-dir ccredmine_base=<Pfad>` bzw. `ccredmine_base` unter `plugins/`); die Mail-Sperre kommt aus dem Test-Helfer der Basis.
 Testdaten sind synthetisch; Mails gehen nur an den lokalen Testmailserver (die Tests verwenden ausschließlich `ActionMailer::Base.deliveries`).
 
 ## Aufbau
 
 ```
-init.rb                                   Laden, Patches anwenden, Registrierung, Projektmodul
+init.rb                                   Laden, Patches anwenden, Registrierung (mit Voraussetzung ccredmine_base), Projektmodul
 lib/redmine_default_private_comments.rb   Namensraum, VERSION, Aktivierungsregel
 lib/redmine_default_private_comments/
-  settings.rb                             Zugriff auf die Einstellungen (enabled, project_based)
+  settings.rb                             Zugriff auf die Einstellungen (enabled, project_based); nutzt den Leser der Basis
   patches.rb                              hängt die Patches ein
   patches/journal_patch.rb                serverseitige Vorbelegung am Journal
   patches/issue_patch.rb                  Vorbelegung im Formular, Duplikate schließen

@@ -3,7 +3,7 @@
 # Namensraum des Plugins redmine_default_private_comments.
 # Alles Weitere (Settings, Patches) lädt Zeitwerk aus lib/redmine_default_private_comments/.
 module RedmineDefaultPrivateComments
-  VERSION = '0.4.0'
+  VERSION = '0.5.0'
 
   # Plugin global eingeschaltet? Ein fehlender Schlüssel zählt als an, nur '0' schaltet aus.
   def self.globally_enabled?
