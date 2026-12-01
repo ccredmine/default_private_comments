@@ -6,7 +6,14 @@ module RedmineDefaultPrivateComments
   # Basis (::RedmineBase::Settings.read) mit dem Vorgabewert aus DEFAULTS.
   module Settings
     PLUGIN_ID = :redmine_default_private_comments
-    DEFAULTS = { 'enabled' => '1', 'project_based' => '0' }.freeze
+    # apply_default_server_side: serverseitige Vorbelegung (REST-API, Mailimport, Sammelbearbeitung, Duplikate,
+    # Befund Q01); standardmäßig aus, nur der Wert '1' schaltet ein. Ein fehlender Schlüssel (Bestandsinstallation)
+    # heißt aus.
+    DEFAULTS = {
+      'enabled'                   => '1',
+      'project_based'             => '0',
+      'apply_default_server_side' => '0'
+    }.freeze
 
     # Voll qualifiziert, weil dieses Modul selbst Settings heißt.
     def self.[](key)

@@ -15,6 +15,12 @@ module RedmineDefaultPrivateComments
     Settings['project_based'].to_s == '1'
   end
 
+  # Serverseitige Vorbelegung (REST-API, Mailimport, Sammelbearbeitung, Duplikate; Befund Q01) eingeschaltet?
+  # Nur der Wert '1' schaltet ein; ein fehlender Schlüssel (Bestandsinstallation) und jeder andere Wert heißt aus.
+  def self.server_side_default?
+    Settings['apply_default_server_side'].to_s == '1'
+  end
+
   # Globale/projektbezogene Aktivierungslogik
   def self.enabled_for_project?(project)
     project_enabled = true

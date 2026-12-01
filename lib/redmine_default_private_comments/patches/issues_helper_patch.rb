@@ -9,6 +9,7 @@ module RedmineDefaultPrivateComments
     #
     # Der Eingriff ist auf diesen einen Aufruf begrenzt (Name 'issue[private_notes]', Aktion bulk_edit) und
     # fasst alle anderen check_box_tag-Aufrufe nicht an:
+    #   - Einstellung apply_default_server_side aus (Standard): Kern-Markup unverändert.
     #   - Vorbelegung gilt in keinem der gewählten Projekte: Kern-Markup unverändert.
     #   - sonst: versteckter Wert 0 vor dem Haken (Abwahl ist ausdrücklich öffentlich) und der Haken ist
     #     angehakt, wenn die Vorbelegung in ALLEN gewählten Projekten gilt (sonst nicht, damit die Anzeige
@@ -19,7 +20,8 @@ module RedmineDefaultPrivateComments
       # Signatur wie ActionView::Helpers::FormTagHelper#check_box_tag; ein Schlüsselwort statt checked = false
       # würde den Kern-Aufruf (positionelles checked) brechen.
       def check_box_tag(name, value = '1', checked = false, options = {}) # rubocop:disable Style/OptionalBooleanParameter
-        return super unless bulk_edit_private_notes_box?(name)
+        # Ohne die Einstellung apply_default_server_side: Kern-Markup (Haken unbelegt, kein verstecktes Feld)
+        return super unless RedmineDefaultPrivateComments.server_side_default? && bulk_edit_private_notes_box?(name)
 
         projects = Array(@projects)
         enabled = projects.select { |project| RedmineDefaultPrivateComments.enabled_for_project?(project) }
