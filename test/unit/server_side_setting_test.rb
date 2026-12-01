@@ -74,7 +74,7 @@ class ServerSideSettingTest < ActiveSupport::TestCase
     defaults = RedmineDefaultPrivateComments::Settings::DEFAULTS
     assert defaults.frozen?
     assert_equal '0', defaults['apply_default_server_side']
-    assert_equal %w[enabled project_based apply_default_server_side], defaults.keys
+    assert_equal %w[enabled project_based apply_default_server_side module_for_new_projects], defaults.keys
     assert_equal defaults, dpc_plugin.settings[:default]
     assert_match(/Settings::DEFAULTS/, File.read(File.join(dpc_plugin_dir, 'init.rb')))
   end
